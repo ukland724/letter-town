@@ -45,7 +45,7 @@
       this.st = strokes(ch).map((s) => ({ ...s, smp: sample(s.pts) }));
       const syl = window.Hangul.split(ch);
       this.w = Math.min(!syl ? 15 : 10.5, window.Hangul.roomy(ch));
-      this.r = !syl ? 10 : syl.t ? 6.5 : 8;
+      this.r = !syl ? Math.min(10, this.w * 0.8) : syl.t ? 6.5 : 8;
       const w = this.w;
       const all = (cls, width) => this.st.map((s, i) => `<path class="${cls}" data-i="${i}" d="${d(s.pts)}" stroke-width="${width}"/>`).join('');
       this.svg.innerHTML = `<defs><clipPath id="fc"><circle r="1"/></clipPath></defs>
@@ -118,7 +118,7 @@
       if (best < 0) { this.held = false; this.slips++; return; } // 길에서 벗어난 횟수
       this.held = true;
       if (best > this.n) this.n = best;
-      if (this.n >= s.length - 1 - Math.min(10, s.length * 0.55)) { // 끝이 가까우면 닿은 것으로 본다
+      if (s.length < 7 || this.n >= s.length - 1 - Math.min(10, s.length * 0.55)) { // 끝이 가까우면 닿은 것으로 본다
         this.i++; this.n = 0; this.held = false;
         if (this.i >= this.st.length) { this.finished = true; this.svg.classList.add('done'); this.draw(); this.onDone?.(); return; }
         this.onStroke?.(this.i);
@@ -150,6 +150,26 @@
       this.raf = requestAnimationFrame(tick);
     }
   }
+
+  // 숫자 · 알파벳 판정: 모양이 단순해 서로 닮았으므로, 쓴 글씨가 다른 글자보다 이 글자에 더 가까운지 본다
+  const even = (list) => { // 크기와 자리를 맞추고 점마다 [x, y, 방향] 을 붙인다
+    const all = list.flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], k = 80 / Math.max(1, x1 - x0, y1 - y0);
+    return list.flatMap((pts) => {
+      const q = sample(pts.map(([x, y]) => [(x - (x0 + x1) / 2) * k, (y - (y0 + y1) / 2) * k]), 3);
+      return q.map((p, i) => { const a = q[Math.max(0, i - 2)], b = q[Math.min(q.length - 1, i + 2)]; return [...p, q.length < 3 ? null : Math.atan2(b[1] - a[1], b[0] - a[0])]; });
+    });
+  };
+  const apart = (A, B) => { // 두 글씨가 얼마나 다른가 (0 이면 같음)
+    const one = (a, b) => a.reduce((sum, p) => sum + Math.min(30, ...b.map((q) => dist(p, q) + (p[2] == null || q[2] == null ? 0 : 10 * Math.abs(Math.sin(p[2] - q[2]))))), 0) / a.length;
+    return (one(A, B) + one(B, A)) / 2;
+  };
+  const closest = (list, ch) => {
+    const { DIGITS, UPPER, LOWER } = window.Symbols, mine = even(list);
+    if (mine.length < 5) return false;
+    const to = (c) => apart(mine, even(strokes(c).map((s) => s.pts))), d = to(ch);
+    return d <= 11 && [DIGITS, UPPER, LOWER].find((g) => g.includes(ch)).every((c) => c === ch || to(c) > d - 1);
+  };
 
   class Ink {
     constructor(host, { color = '#4A4E69', width = 8, onInk } = {}) {
@@ -201,6 +221,7 @@
 
     // 쓴 글씨가 글자와 얼마나 닮았는지 0~1. 크기와 자리는 달라도 된다
     likeness(ch) {
+      if (window.Hangul.extra[ch]) return closest(this.list.map((s) => s.pts), ch) ? 1 : 0;
       const mine = this.list.flatMap((s) => (s.pts.length > 1 ? sample(s.pts, 2) : s.pts));
       const goal = strokes(ch).flatMap((s) => sample(s.pts, 2));
       if (mine.length < 5) return 0;

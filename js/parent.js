@@ -252,18 +252,24 @@
   };
 
   // ── 배운 글자 ──
+  const labelOf = (item) => { // add:2:3 → 2 + 3
+    const [k, a, b] = item.split(':');
+    return { count: `${a}개 세기`, find: `${a}개 찾기`, more: `${a}와 ${b} 중 많은 쪽`, next: `${+a + 2} 다음 수`, add: `${a} + ${b}`, sub: `${a} - ${b}`, abc: a, low: a, word: a, read: `${a} 읽기`, pair: `${a} 짝`, first: `${a} 첫 글자` }[a ? k : ''] || item;
+  };
   const logView = (m) => {
     m.innerHTML = S.kids.map((k) => {
-      const did = Object.entries(S.data.done[k.id]), q = Object.entries(S.data.quiz[k.id]), hard = q.filter(([, r]) => r.miss > 0).sort((a, b) => b[1].miss - a[1].miss).slice(0, 8);
-      const L = window.Level, st = L.state(k.id);
-      return `<section class="box"><h2>${esc(k.name)}</h2><p>퀴즈 난이도</p>
-        <div class="chips"><button aria-pressed="${st.auto}" data-auto="${k.id}">자동</button>${L.LEVELS.map((_, i) => `<button class="${st.lv === i + 1 ? 'at' : ''}" aria-pressed="${!st.auto && st.lv === i + 1}" aria-label="${i + 1}단계로 고정" data-lv="${k.id}:${i + 1}">${i + 1}</button>`).join('')}</div>
-        <p class="foot">지금 ${st.lv}단계: ${L.LEVELS[st.lv - 1].text}<br>${st.auto ? '아이에게 맞춰 앱이 알아서 조절해요. 숫자를 누르면 그 단계로 고정돼요.' : '이 단계로 고정했어요. 「자동」 을 누르면 다시 알아서 조절해요.'}</p>
-        <p>써 본 글자 ${did.length}개</p><div class="got">${did.map(([c, n]) => `<span>${esc(c)}<small>${L.writeStep(k.id, c) >= 3 ? '혼자 써요' : `${n}번`}</small></span>`).join('') || '<em>아직 없어요. 글자 길에서 써 보면 여기 모여요.</em>'}</div>
-        <p>퀴즈에서 헷갈린 글자</p><div class="got warm">${hard.map(([c]) => `<span>${esc(c)}</span>`).join('') || '<em>아직 없어요.</em>'}</div></section>`;
-    }).join('');
-    $$('[data-auto]').forEach((b) => b.addEventListener('click', () => { window.Level.setAuto(b.dataset.auto); show(); }));
-    $$('[data-lv]').forEach((b) => b.addEventListener('click', () => { const [id, lv] = b.dataset.lv.split(':'); window.Level.setLevel(id, +lv); show(); }));
+      const L = window.Level, did = Object.entries(S.data.done[k.id]);
+      const block = ([subj, info]) => {
+        const st = L.state(k.id, subj), hard = Object.entries(L.logOf(k.id, subj)).filter(([, r]) => r.miss > 0).sort((a, b) => b[1].miss - a[1].miss).slice(0, 8);
+        return `<div class="subj"><h3>${info.name}</h3><div class="chips tight"><button aria-pressed="${st.auto}" data-auto="${k.id}:${subj}">자동</button>${info.levels.map((_, n) => `<button class="${st.lv === n + 1 ? 'at' : ''}" aria-pressed="${!st.auto && st.lv === n + 1}" aria-label="${info.name} ${n + 1}단계로 고정" data-lv="${k.id}:${n + 1}:${subj}">${n + 1}</button>`).join('')}</div>
+          <p class="foot">${st.auto ? '지금' : '고정'} ${st.lv}단계: ${info.levels[st.lv - 1].text}</p>${hard.length ? `<p class="foot">헷갈린 문제</p><div class="got warm">${hard.map(([c]) => `<span>${esc(labelOf(c))}</span>`).join('')}</div>` : ''}</div>`;
+      };
+      return `<section class="box"><h2>${esc(k.name)}</h2>${Object.entries(L.SUBJ).map(block).join('')}
+        <p>써 본 글자 ${did.length}개</p><div class="got">${did.map(([c, n]) => `<span>${esc(c)}<small>${L.writeStep(k.id, c) >= 3 ? '혼자 써요' : `${n}번`}</small></span>`).join('') || '<em>아직 없어요. 쓰기 놀이를 하면 여기 모여요.</em>'}</div></section>`;
+    }).join('') + '<p class="foot">「자동」 이면 아이에게 맞춰 앱이 알아서 조절해요. 숫자를 누르면 그 단계로 고정돼요.</p>';
+    const redraw = () => { const y = m.scrollTop; show(); m.scrollTop = y; };
+    $$('[data-auto]').forEach((b) => b.addEventListener('click', () => { window.Level.setAuto(...b.dataset.auto.split(':')); redraw(); }));
+    $$('[data-lv]').forEach((b) => b.addEventListener('click', () => { const [id, lv, subj] = b.dataset.lv.split(':'); window.Level.setLevel(id, +lv, subj); redraw(); }));
   };
 
   // ── 옮기기 ──

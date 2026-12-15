@@ -1,4 +1,4 @@
-// 아이 화면: 누구랑 놀까 → 마을 → 글자 공장 · 글자 길 · 퀴즈 극장 · 그림 집
+// 아이 화면: 누구랑 놀까 → 마을 → 글자 공장 · 글자 길 · 퀴즈 극장 · 그림 집 (숫자 가게 · 영어 버스는 games.js)
 (() => {
   const H = window.Hangul, S = window.Store, V = window.Voice, A = window.Art;
   const { icon, esc } = A;
@@ -31,6 +31,8 @@
     if (on && talker.dataset.mood !== 'happy') talker.mood('talk');
     else if (!on && talker.dataset.mood === 'talk') talker.mood('idle');
   });
+
+  const cast = () => { const b = A.buddy(kidNow()); $('.cast').replaceChildren(b); talker = b; return b; };
 
   // ── 1. 누구랑 놀까 ──
   const who = () => {
@@ -76,9 +78,7 @@
       <section class="trays"><div class="tray cons">${H.CONS.map((c) => `<button class="key c" data-c="${c}">${H.glyph(c, { w: 14, mono: '#fff' })}</button>`).join('')}</div>
         <div class="tray vows">${H.VOWS.map((v) => `<button class="key v" data-v="${v}">${H.glyph(v, { w: 14, mono: '#fff' })}</button>`).join('')}</div></section></main>`;
     setKid(); wireBack(town);
-    let c = null, v = null, b, job = 0;
-    const cast = () => { $('.cast').innerHTML = ''; b = A.buddy(kidNow()); $('.cast').append(b); talker = b; };
-    cast();
+    let c = null, v = null, b = cast(), job = 0;
     const belt = $('.belt'), line = $('.line'), outB = $('.blk.out');
     const put = (el, ch) => { el.classList.toggle('empty', !ch); el.innerHTML = ch ? H.glyph(ch, { w: 14, mono: '#fff' }) : ''; el.classList.remove('pop'); void el.offsetWidth; if (ch) el.classList.add('pop'); };
     const mark = () => $$('.key').forEach((k) => k.classList.toggle('on', k.dataset.c === c || k.dataset.v === v));
@@ -105,7 +105,7 @@
       const w = rnd(H.wordFor(syl));
       line.innerHTML = `<b>${syl}!</b>`;
       if (w) { line.innerHTML = `<span class="pic">${w.pic}</span><b>${esc(w.word)}</b>`; await wait(250); if (ok()) await V.say([`word:${w.word}`]); }
-      if (ok() && me.who === 'both') { me.turn++; setKid(); cast(); }
+      if (ok() && me.who === 'both') { me.turn++; setKid(); b = cast(); }
     };
     const choose = (k) => {
       if (c && v && belt.classList.contains('merged')) { // 다 만든 뒤 새로 고르면 그 칸만 바뀐다
@@ -131,25 +131,28 @@
       { id: 'n', name: '우리 이름', words: ours },
     ];
   };
-  let tab = 'c';
-  const chart = () => {
-    app.className = 'chart';
-    const all = sets(), k = kidNow(), done = S.data.done[k.id];
-    const tile = (ch, list, i) => `<button class="tile ${done[ch] ? 'did' : ''}" data-l="${esc(list.join(''))}" data-n="${i}">${H.glyph(ch)}${done[ch] ? '<em aria-label="써 봤어요"></em>' : ''}</button>`;
-    const set = all.find((s) => s.id === tab);
-    app.innerHTML = `${bar('글자 길')}<div class="tabs" role="tablist">${all.map((s) => `<button role="tab" aria-selected="${s.id === tab}" data-t="${s.id}">${s.name}</button>`).join('')}</div>
-      <main class="sheet">${set.words ? `<div class="words">${set.words.map((w) => `<div class="word">${[...w].map((ch, i) => tile(ch, [...w], i)).join('')}</div>`).join('')}</div>`
-        : set.rows.map((r) => `<div class="grid">${r.map((ch, i) => tile(ch, r, i)).join('')}</div>`).join('')}</main>`;
-    setKid(); wireBack(town);
-    $$('[data-t]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; V.fx.pop(); go(chart); }));
-    $$('.tile').forEach((b) => b.addEventListener('click', () => { V.fx.pop(); go(write, [...b.dataset.l], +b.dataset.n, chart); }));
+  const chartOf = (title, cls, back, setsOf) => {
+    let tab = null;
+    const chart = () => {
+      app.className = `chart ${cls}`;
+      const all = setsOf(), k = kidNow(), done = S.data.done[k.id], set = all.find((s) => s.id === tab) || all[0];
+      const tile = (ch, list, i) => `<button class="tile ${done[ch] ? 'did' : ''}" data-l="${esc(list.join(''))}" data-n="${i}">${H.glyph(ch)}${done[ch] ? '<em aria-label="써 봤어요"></em>' : ''}</button>`;
+      app.innerHTML = `${bar(title)}${all.length > 1 ? `<div class="tabs" role="tablist">${all.map((s) => `<button role="tab" aria-selected="${s === set}" data-t="${s.id}">${s.name}</button>`).join('')}</div>` : ''}
+        <main class="sheet">${set.words ? `<div class="words">${set.words.map((w) => `<div class="word">${[...w].map((ch, i) => tile(ch, [...w], i)).join('')}</div>`).join('')}</div>`
+          : set.rows.map((r) => `<div class="grid">${r.map((ch, i) => tile(ch, r, i)).join('')}</div>`).join('')}</main>`;
+      setKid(); wireBack(back());
+      $$('[data-t]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; V.fx.pop(); go(chart); }));
+      $$('.tile').forEach((b) => b.addEventListener('click', () => { V.fx.pop(); go(write, [...b.dataset.l], +b.dataset.n, chart, title, cls); }));
+    };
+    return chart;
   };
-  const soundOf = (ch) => (H.NAMES[ch] ? `jamo:${ch}` : `syl:${ch}`);
+  const chart = chartOf('글자 길', '', () => town, sets);
+  const soundOf = (ch) => (H.NAMES[ch] ? `jamo:${ch}` : /[0-9]/.test(ch) ? `num:${ch}` : /[a-z]/i.test(ch) ? `abc:${ch.toUpperCase()}` : `syl:${ch}`);
 
   // ── 5. 쓰기판 ──
-  const write = (alive, list, at, back) => {
-    app.className = 'write';
-    app.innerHTML = `${bar('글자 길')}<main>
+  const write = (alive, list, at, back, title = '글자 길', cls = '') => {
+    app.className = `write ${cls}`;
+    app.innerHTML = `${bar(title)}<main>
       <section class="side"><div class="cast"></div><button class="hear" data-hear aria-label="소리 듣기"><span class="now"></span>${icon.ear}</button></section>
       <section class="board"><div class="paper"></div></section>
       <section class="tools"></section></main>`;
@@ -160,7 +163,6 @@
     const count = () => { const d = S.data.done[kidNow().id]; d[ch()] = (d[ch()] || 0) + 1; S.save(); };
     const paper = $('.paper'), tools = $('.tools');
     const ch = () => list[at];
-    const cast = () => { $('.cast').innerHTML = ''; b = A.buddy(kidNow()); $('.cast').append(b); talker = b; };
 
     const buttons = (won) => {
       tools.innerHTML = solo
@@ -173,7 +175,7 @@
     const start = (quiet) => {
       solo = false; ink?.destroy(); ink = null; paper.innerHTML = ''; paper.className = 'paper';
       const k = kidNow();
-      setKid(); cast(); buttons(false);
+      setKid(); b = cast(); buttons(false);
       $('.now').innerHTML = H.glyph(ch());
       if (!quiet) { fails = 0; if (step() >= 3) { road?.halt(); alone(); return; } }
       road = new window.Trace.Road(paper, {
@@ -226,30 +228,30 @@
     host.append(s); setTimeout(() => s.remove(), 1200);
   };
 
-  // ── 6. 퀴즈 극장 ──
+  // ── 6. 퀴즈: 한글 · 숫자 · 영어가 같은 틀을 쓴다 ──
+  // spec: next 문제 내기 · say 묻는 말 · stage 무대 그림 · card 보기 그림 · wrong 틀렸을 때 할 말 · win 맞혔을 때 할 말 · won 무대에 답 채우기
   const ROUND = 5;
-  const quiz = (alive) => {
-    app.className = 'quiz';
-    app.innerHTML = `${bar('퀴즈 극장')}<main><div class="lamps">${'<i></i>'.repeat(ROUND)}</div>
+  const runQuiz = (alive, spec) => {
+    app.className = `quiz ${spec.cls || ''}`;
+    app.innerHTML = `${bar(spec.title)}<main><div class="lamps">${'<i></i>'.repeat(ROUND)}</div>
       <section class="show"><div class="cast"></div><button class="ask" aria-label="다시 듣기"></button></section><section class="cards"></section></main>`;
-    setKid(); wireBack(town);
-    let n = 0, q, b, locked = true, last = '';
-    let hint = 0;
+    setKid(); wireBack(spec.back);
+    let n = 0, q, b, locked = true, last = '', hint = 0;
     const calm = () => clearTimeout(hint);
     // 오래 망설이면 정답이 살짝 흔들린다. 힌트를 보고 맞히면 단계는 그대로 둔다
     const nudge = (ms = 9000) => { calm(); hint = setTimeout(() => {
       if (!alive() || locked) return;
-      const c = $(`.card[data-s="${q.ans}"]`); q.helped = true;
+      const c = $$('.card')[q.opts.indexOf(q.ans)]; q.helped = true;
       c.classList.remove('hint'); void c.offsetWidth; c.classList.add('hint');
       nudge(6000);
     }, ms); };
-    const ask = async () => { calm(); if (await V.say(q.type === 'pic' ? [`call:${kidNow().id}`, `word:${q.word.word}`, 'say:firstq'] : [`call:${kidNow().id}`, `syl:${q.ans}`, 'say:find']) && alive() && !locked) nudge(); };
+    const ask = async () => { calm(); if (await V.say([`call:${kidNow().id}`, ...spec.say(q)]) && alive() && !locked) nudge(); };
     const next = () => {
       setKid();
-      q = window.Level.question(kidNow().id, n % 2 ? 'pic' : 'hear', last); last = q.ans; locked = false;
-      $('.cast').innerHTML = ''; b = A.buddy(kidNow()); $('.cast').append(b); talker = b;
-      $('.ask').innerHTML = q.type === 'pic' ? `<span class="pic">${q.word.pic}</span><b><i>?</i>${esc(q.word.word.slice(1))}</b>` : `${icon.ear}<b>듣고 찾아봐!</b>`;
-      $('.cards').innerHTML = q.opts.map((s) => `<button class="card" data-s="${s}">${H.glyph(s)}</button>`).join('');
+      q = spec.next(kidNow().id, last, n); last = q.item; locked = false;
+      b = cast();
+      $('.ask').innerHTML = spec.stage(q); $('.ask').dataset.type = q.type;
+      $('.cards').innerHTML = q.opts.map((o, i) => `<button class="card" data-i="${i}">${spec.card(q, o)}</button>`).join('');
       ask();
     };
     $('.ask').addEventListener('click', () => !locked && ask());
@@ -257,24 +259,34 @@
       const c = e.target.closest('.card');
       if (!c || locked || c.classList.contains('no')) return;
       calm();
-      if (c.dataset.s !== q.ans) {
+      if (q.opts[+c.dataset.i] !== q.ans) {
         c.classList.add('no'); V.fx.soft(); b.mood('think', 1500);
         q.missed = true;
-        V.say(['say:retry', q.type === 'pic' ? `word:${q.word.word}` : `syl:${q.ans}`]).then((said) => said && alive() && !locked && nudge(6000));
+        V.say(...spec.wrong(q)).then((said) => said && alive() && !locked && nudge(6000));
         return;
       }
       locked = true; c.classList.add('yes'); V.fx.yay(); b.mood('happy'); sparkle($('.show'));
-      window.Level.answer(kidNow().id, q.ans, q.missed ? 'miss' : q.helped ? 'help' : 'ok');
+      window.Level.answer(kidNow().id, q.item, q.missed ? 'miss' : q.helped ? 'help' : 'ok', spec.subj);
       $$('.lamps i')[n].classList.add('on');
-      if (q.word) $('.ask b i').textContent = q.ans;
-      await Promise.all([V.say([`call:${kidNow().id}`, V.good(), `syl:${q.ans}`]), wait(1500)]);
+      spec.won?.(q);
+      await Promise.all([V.say([`call:${kidNow().id}`, V.good(), ...spec.win(q)]), wait(1500)]);
       if (!alive()) return;
       n++; if (me.who === 'both') me.turn++;
-      if (n < ROUND) next(); else party(() => go(town), () => go(quiz));
+      if (n < ROUND) next(); else party(() => go(spec.back), () => go(spec.again));
     });
     next();
     return calm;
   };
+  const quiz = (alive) => runQuiz(alive, {
+    subj: 'ko', title: '퀴즈 극장', back: town, again: quiz,
+    next: (id, last, n) => window.Level.question(id, n % 2 ? 'pic' : 'hear', last),
+    say: (q) => (q.type === 'pic' ? [`word:${q.word.word}`, 'say:firstq'] : [`syl:${q.ans}`, 'say:find']),
+    stage: (q) => (q.type === 'pic' ? `<span class="pic">${q.word.pic}</span><b><i>?</i>${esc(q.word.word.slice(1))}</b>` : `${icon.ear}<b>듣고 찾아봐!</b>`),
+    card: (q, o) => H.glyph(o),
+    wrong: (q) => [['say:retry', q.type === 'pic' ? `word:${q.word.word}` : `syl:${q.ans}`]],
+    win: (q) => [`syl:${q.ans}`],
+    won: (q) => { if (q.word) $('.ask b i').textContent = q.ans; },
+  });
 
   // ── 7. 축하 무대 ──
   const party = (home, again) => {
@@ -306,5 +318,5 @@
     return () => ink.destroy();
   };
 
-  window.Play = { go, who, town, party, me };
+  window.Play = { go, who, town, party, me, PLACES, kit: { go, me, $, $$, bar, wireBack, setKid, kidNow, wait, cast, sparkle, runQuiz, chartOf } };
 })();

@@ -2,6 +2,7 @@
 (() => {
   const { NAMES, CONS, VOWS, join, hasBatchim, WORDS } = window.Hangul;
   const { media, data, kids } = window.Store;
+  const Y = window.Symbols;
 
   const SAY = {
     this: '이건', and: '그리고', meet: '둘이 만나면~',
@@ -10,6 +11,9 @@
     find: '어디 있을까?', firstq: '무슨 글자로 시작할까?',
     good1: '우와, 잘했어!', good2: '최고야!', good3: '정말 멋지다!',
     retry: '괜찮아, 다시 해 보자!', done: '오늘도 정말 잘했어! 사랑해!',
+    tapcount: '하나씩 눌러서 세어 봐!', count: '괜찮아, 같이 세어 보자!', inall: '모두 다 셌어!', howmany: '몇 개일까?', more: '어느 쪽이 더 많을까?', nextnum: '다음은 뭘까?',
+    plus: '더하기', allhow: '모두 몇 개일까?', minus: '빼기', left: '몇 개가 남을까?',
+    pair: '작은 글자 짝은 뭘까?', read: '이 낱말은 뭘까?',
   };
   const call = (kid) => (kid.name ? kid.name + (hasBatchim(kid.name) ? '아' : '야') : '친구야');
 
@@ -20,7 +24,9 @@
     if (kind === 'jamo') return NAMES[v];
     if (kind === 'say') return SAY[v];
     if (kind === 'story') { const [c, w] = v; return `이건 ${NAMES[c]}${hasBatchim(NAMES[c]) ? '과' : '와'} ${NAMES[w]}야. 그래서 ${join(c, w)}야~`; }
-    return v; // syl, word
+    if (kind === 'num') return Y.NUM[v];
+    if (kind === 'cnt') return Y.COUNT[v];
+    return v; // syl, word, abc, en
   };
 
   const GROUPS = [
@@ -29,8 +35,11 @@
     { id: 'guide', name: '놀이 말', note: '놀이하는 동안 나오는 말이에요.', ids: ['say:this', 'say:and', 'say:meet', 'say:write', 'say:solo', 'say:find', 'say:firstq'] },
     { id: 'jamo', name: '자음과 모음 이름', note: '', ids: [...CONS, ...VOWS].map((j) => `jamo:${j}`) },
     { id: 'syl', name: '글자 소리', note: '가나다 줄부터 하고, 나머지는 천천히 해도 돼요.', ids: VOWS.flatMap((v) => CONS.map((c) => `syl:${join(c, v)}`)) },
-    { id: 'word', name: '낱말', note: '', ids: WORDS.map((w) => `word:${w.word}`) },
+    { id: 'word', name: '낱말', note: '', ids: [...new Set([...WORDS.map((w) => w.word), ...Y.ENG.map((w) => w.ko)])].map((w) => `word:${w}`) },
+    { id: 'math', name: '숫자', note: '하나 둘 셋과 일 이 삼을 따로 녹음해요.', ids: ['tapcount', 'count', 'inall', 'howmany', 'more', 'nextnum', 'plus', 'allhow', 'minus', 'left'].map((x) => `say:${x}`).concat(Array.from({ length: 10 }, (_, i) => `cnt:${i + 1}`), Array.from({ length: 11 }, (_, i) => `num:${i}`)) },
+    { id: 'en', name: '영어', note: '녹음하지 않으면 휴대폰의 영어 목소리가 말해요.', ids: ['say:pair', 'say:read', ...Y.UPPER.map((x) => `abc:${x}`), ...Y.ENG.map((w) => `en:${w.word}`)] },
   ];
+  const langOf = (id) => (/^(abc|en):/.test(id) ? 'en' : 'ko');
   const SPEAKERS = () => [{ id: 'mom', name: '엄마' }, { id: 'dad', name: '아빠' }, ...kids.map((k) => ({ id: k.id, name: k.name }))];
 
   let ctx, out;
@@ -87,15 +96,19 @@
     }, no);
   });
 
-  let koVoice;
-  const pickVoice = () => { koVoice = speechSynthesis.getVoices().find((v) => v.lang.replace('_', '-').startsWith('ko')); };
+  const voices = {};
+  const pickVoice = () => {
+    const all = speechSynthesis.getVoices().map((v) => [v.lang.replace('_', '-'), v]);
+    voices.ko = all.find(([l]) => l.startsWith('ko'))?.[1];
+    voices.en = (all.find(([l]) => l === 'en-US') || all.find(([l]) => l.startsWith('en')))?.[1];
+  };
   if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
-  const playText = (text) => new Promise((ok) => {
+  const playText = (text, lang = 'ko') => new Promise((ok) => {
     const wait = 900 + text.length * 230;
     if (!('speechSynthesis' in window)) { setTimeout(ok, wait); return; }
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ko-KR'; u.rate = 0.82; u.pitch = 1.2;
-    if (koVoice) u.voice = koVoice;
+    u.lang = lang === 'en' ? 'en-US' : 'ko-KR'; u.rate = 0.82; u.pitch = lang === 'en' ? 1.1 : 1.2;
+    if (voices[lang]) u.voice = voices[lang];
     const end = () => { clearTimeout(t); ok(); };
     const t = setTimeout(end, wait + 1500); // 끝 신호가 안 오는 기기 대비
     u.onend = u.onerror = end;
@@ -126,13 +139,14 @@
       on?.(list[i]);
       if (who) {
         prefer = who;
-        try { await playClip(`clip:${who}:${list[i]}`); } catch { await playText(textOf(list[i])); }
+        try { await playClip(`clip:${who}:${list[i]}`); } catch { await playText(textOf(list[i]), langOf(list[i])); }
         i++;
       } else {
         // 화면과 맞춰야 할 때는 한 조각씩, 아니면 이어서 자연스럽게
+        const lang = langOf(list[i]);
         let text = textOf(list[i++]);
-        while (!on && i < list.length && !pick(list[i], prefer)) text += ' ' + textOf(list[i++]);
-        await playText(text);
+        while (!on && i < list.length && langOf(list[i]) === lang && !pick(list[i], prefer)) text += ' ' + textOf(list[i++]);
+        await playText(text, lang);
       }
     }
     if (me === turn) talking(false);

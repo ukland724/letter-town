@@ -85,7 +85,9 @@
   };
 
   // 글자 하나를 획 목록으로. 못 만드는 글자는 null
+  const extra = {}; // 숫자 · 알파벳은 symbols.js 가 채운다
   const strokes = (ch) => {
+    if (extra[ch]) return extra[ch].strokes;
     if (CHO[ch]) return fit(CHO[ch], [18, 18, 82, 82], 'c');
     if (JUNG[ch]) return fit(JUNG[ch], [15, 12, 85, 88], 'v');
     const s = split(ch);
@@ -106,8 +108,8 @@
 
   // 화면의 큰 글자도 같은 획으로 그린다 (배우는 모양과 보는 모양이 늘 같다)
   // 받침이나 쌍자음이 있으면 획 사이가 좁으니 가늘게
-  const roomy = (ch) => { const s = split(ch); return !s ? 99 : DOUBLE[s.c] ? 7 : s.t ? 8 : 99; };
-  const PART = { c: 'var(--cons)', v: 'var(--vow)', t: 'var(--bat)' };
+  const roomy = (ch) => { const s = split(ch); return extra[ch] ? extra[ch].width : !s ? 99 : DOUBLE[s.c] ? 7 : s.t ? 8 : 99; };
+  const PART = { c: 'var(--cons)', v: 'var(--vow)', t: 'var(--bat)', n: 'var(--num)', e: 'var(--eng)' };
   const glyph = (ch, { w = 13, mono = '' } = {}) => {
     const st = strokes(ch);
     if (!st) return `<span class="glyph-text">${ch}</span>`;
@@ -129,5 +131,5 @@
   ].filter((w) => w[1]).map(([word, pic]) => ({ word, pic, first: word[0] }));
   const wordFor = (syl) => WORDS.filter((w) => w.first === syl);
 
-  window.Hangul = { CONS, VOWS, NAMES, join, split, hasBatchim, strokes, d, glyph, roomy, WORDS, wordFor };
+  window.Hangul = { CONS, VOWS, NAMES, join, split, hasBatchim, strokes, d, glyph, roomy, extra, WORDS, wordFor };
 })();
