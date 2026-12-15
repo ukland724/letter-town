@@ -56,14 +56,14 @@
     try { const n = await S.importAll(f); alert(`${n}개를 불러왔어요. 앱을 새로 열게요.`); location.reload(); } catch (e) { console.error(e); toast('글자 마을에서 만든 파일이 아니에요.'); }
   };
 
-  const TABS = [['pic', '사진 · 영상'], ['voice', '목소리'], ['kid', '아이 이름'], ['log', '배운 글자'], ['move', '옮기기']];
+  const TABS = [['pic', '사진 · 영상'], ['voice', '목소리'], ['kid', '아이 이름'], ['log', '배운 글자 · 난이도'], ['move', '옮기기']];
   let tab = 'pic', speaker = 'mom';
   const room = () => {
     app.className = 'room';
     app.innerHTML = `<header class="bar"><button class="rb" data-back aria-label="나가기">${icon.back}</button><h1>부모 방</h1></header>
       <div class="tabs" role="tablist">${TABS.map(([id, n]) => `<button role="tab" data-t="${id}" aria-selected="${id === tab}">${n}</button>`).join('')}</div><main></main>`;
     $('[data-back]').addEventListener('click', () => window.Play.go(window.Play.who));
-    $$('[data-t]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; $$('[data-t]').forEach((x) => x.setAttribute('aria-selected', x === b)); V.stop(); show(); }));
+    $$('[data-t]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; $$('[data-t]').forEach((x) => x.setAttribute('aria-selected', x === b)); b.scrollIntoView({ inline: 'center', block: 'nearest' }); V.stop(); show(); }));
     show();
   };
   const show = () => { const m = $('main'); m.innerHTML = ''; m.scrollTop = 0; VIEW[tab](m); };
@@ -255,9 +255,15 @@
   const logView = (m) => {
     m.innerHTML = S.kids.map((k) => {
       const did = Object.entries(S.data.done[k.id]), q = Object.entries(S.data.quiz[k.id]), hard = q.filter(([, r]) => r.miss > 0).sort((a, b) => b[1].miss - a[1].miss).slice(0, 8);
-      return `<section class="box"><h2>${esc(k.name)}</h2><p>써 본 글자 ${did.length}개</p><div class="got">${did.map(([c, n]) => `<span>${esc(c)}<small>${n}번</small></span>`).join('') || '<em>아직 없어요. 글자 길에서 써 보면 여기 모여요.</em>'}</div>
+      const L = window.Level, st = L.state(k.id);
+      return `<section class="box"><h2>${esc(k.name)}</h2><p>퀴즈 난이도</p>
+        <div class="chips"><button aria-pressed="${st.auto}" data-auto="${k.id}">자동</button>${L.LEVELS.map((_, i) => `<button class="${st.lv === i + 1 ? 'at' : ''}" aria-pressed="${!st.auto && st.lv === i + 1}" aria-label="${i + 1}단계로 고정" data-lv="${k.id}:${i + 1}">${i + 1}</button>`).join('')}</div>
+        <p class="foot">지금 ${st.lv}단계: ${L.LEVELS[st.lv - 1].text}<br>${st.auto ? '아이에게 맞춰 앱이 알아서 조절해요. 숫자를 누르면 그 단계로 고정돼요.' : '이 단계로 고정했어요. 「자동」 을 누르면 다시 알아서 조절해요.'}</p>
+        <p>써 본 글자 ${did.length}개</p><div class="got">${did.map(([c, n]) => `<span>${esc(c)}<small>${L.writeStep(k.id, c) >= 3 ? '혼자 써요' : `${n}번`}</small></span>`).join('') || '<em>아직 없어요. 글자 길에서 써 보면 여기 모여요.</em>'}</div>
         <p>퀴즈에서 헷갈린 글자</p><div class="got warm">${hard.map(([c]) => `<span>${esc(c)}</span>`).join('') || '<em>아직 없어요.</em>'}</div></section>`;
     }).join('');
+    $$('[data-auto]').forEach((b) => b.addEventListener('click', () => { window.Level.setAuto(b.dataset.auto); show(); }));
+    $$('[data-lv]').forEach((b) => b.addEventListener('click', () => { const [id, lv] = b.dataset.lv.split(':'); window.Level.setLevel(id, +lv); show(); }));
   };
 
   // ── 옮기기 ──

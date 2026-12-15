@@ -61,7 +61,9 @@
       this.reset();
     }
 
-    reset() { this.halt(); this.i = 0; this.n = 0; this.finished = false; this.svg.classList.remove('done'); this.draw(); }
+    fade(n) { this.svg.classList.toggle('f1', n === 1); this.svg.classList.toggle('f2', n === 2); }
+
+    reset() { this.halt(); this.i = 0; this.n = 0; this.slips = 0; this.finished = false; this.svg.classList.remove('done'); this.draw(); }
 
     draw() {
       this.st.forEach((s, i) => {
@@ -113,7 +115,7 @@
       if (!this.held && dist(p, s[this.n]) > tol) return;
       let best = -1, bd = tol;
       for (let k = this.n; k <= Math.min(this.n + 16, s.length - 1); k++) { const q = dist(p, s[k]); if (q <= bd) { bd = q; best = k; } }
-      if (best < 0) { this.held = false; return; }
+      if (best < 0) { this.held = false; this.slips++; return; } // 길에서 벗어난 횟수
       this.held = true;
       if (best > this.n) this.n = best;
       if (this.n >= s.length - 1 - Math.min(10, s.length * 0.55)) { // 끝이 가까우면 닿은 것으로 본다

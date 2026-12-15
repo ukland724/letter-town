@@ -7,7 +7,6 @@
   const $$ = (q, el = app) => [...el.querySelectorAll(q)];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-  const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 
   const me = { who: 'a', turn: 0 }; // who: a · b · both
   const kidNow = () => (me.who === 'both' ? S.kids[me.turn % 2] : S.kids.find((k) => k.id === me.who));
@@ -155,7 +154,10 @@
       <section class="board"><div class="paper"></div></section>
       <section class="tools"></section></main>`;
     setKid(); wireBack(back);
-    let road, ink, solo = false, b;
+    let road, ink, solo = false, b, fails = 0;
+    const step = () => window.Level.writeStep(kidNow().id, ch());
+    const grade = (r) => window.Level.wrote(kidNow().id, ch(), r);
+    const count = () => { const d = S.data.done[kidNow().id]; d[ch()] = (d[ch()] || 0) + 1; S.save(); };
     const paper = $('.paper'), tools = $('.tools');
     const ch = () => list[at];
     const cast = () => { $('.cast').innerHTML = ''; b = A.buddy(kidNow()); $('.cast').append(b); talker = b; };
@@ -167,30 +169,37 @@
     };
     const praise = (extra) => { V.fx.yay(); b.mood('happy', 2600); sparkle(paper); return V.say([`call:${kidNow().id}`, V.good(), extra]); };
 
+    // quiet: 「길 보기」 로 돌아온 때. 이때는 늘 길을 보여 준다
     const start = (quiet) => {
       solo = false; ink?.destroy(); ink = null; paper.innerHTML = ''; paper.className = 'paper';
       const k = kidNow();
       setKid(); cast(); buttons(false);
       $('.now').innerHTML = H.glyph(ch());
+      if (!quiet) { fails = 0; if (step() >= 3) { road?.halt(); alone(); return; } }
       road = new window.Trace.Road(paper, {
         kid: k, still: A.stillOf(k.id), face: A.drawnFace(k),
         onStroke: (n) => { V.fx.step(n); },
-        onDone: () => { S.data.done[k.id][ch()] = (S.data.done[k.id][ch()] || 0) + 1; S.save(); praise(soundOf(ch())); buttons(true); },
+        onDone: () => { grade(road.slips <= 2 ? 'clean' : road.slips >= 6 ? 'hard' : 'same'); count(); praise(soundOf(ch())); buttons(true); },
       });
       road.load(ch());
+      road.fade(Math.min(2, step())); // 잘 쓰는 글자일수록 길이 흐려진다
       if (!quiet) { V.say([`call:${k.id}`, soundOf(ch()), 'say:write']); if (!S.data.done[k.id][ch()]) road.demo(); }
     };
     const alone = () => {
       solo = true; road?.halt(); road = null; paper.innerHTML = '<i class="guide h"></i><i class="guide v"></i>'; paper.className = 'paper solo';
       ink = new window.Trace.Ink(paper, { color: kidNow().deep, width: Math.min(8, H.roomy(ch()) * 0.8), onInk: () => paper.querySelector('.ghost')?.remove() });
-      buttons(false); V.say(['say:solo', soundOf(ch())]);
+      buttons(false); V.say([`call:${kidNow().id}`, 'say:solo', soundOf(ch())]);
     };
     const check = () => {
       if (!ink.list.length) return;
       const ok = ink.likeness(ch()) >= 0.72;
       paper.querySelector('.ghost')?.remove();
       const g = document.createElement('div'); g.className = 'ghost'; g.innerHTML = H.glyph(ch(), { w: 12 }); paper.prepend(g);
-      if (ok) { praise(soundOf(ch())); buttons(true); } else { b.mood('think', 2000); V.say([`call:${kidNow().id}`, 'say:retry']); }
+      if (ok) { grade('solo'); count(); praise(soundOf(ch())); buttons(true); return; }
+      b.mood('think', 2000); fails++;
+      const my = ink, said = V.say([`call:${kidNow().id}`, 'say:retry']);
+      // 두 번 어려워하면 길을 다시 보여 준다
+      if (fails >= 2) { fails = 0; grade('lost'); said.then(() => alive() && solo && ink === my && start(true)); }
     };
     tools.addEventListener('click', (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
@@ -225,23 +234,19 @@
       <section class="show"><div class="cast"></div><button class="ask" aria-label="다시 듣기"></button></section><section class="cards"></section></main>`;
     setKid(); wireBack(town);
     let n = 0, q, b, locked = true, last = '';
-    const make1 = () => {
-      const k = kidNow(), log = S.data.quiz[k.id];
-      const easy = Object.values(log).reduce((s, r) => s + r.ok, 0) < 25;
-      const vs = easy ? ['ㅏ'] : ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅣ'];
-      const pool = H.CONS.flatMap((c) => vs.map((v) => H.join(c, v)));
-      const type = n % 2 ? 'pic' : 'hear';
-      const can = (type === 'pic' ? pool.filter((s) => H.wordFor(s).length) : pool).filter((s) => s !== last);
-      // 틀렸던 글자가 조금 더 자주 나온다
-      const bag = can.flatMap((s) => Array(1 + 2 * Math.min(3, log[s]?.miss || 0)).fill(s));
-      const ans = rnd(bag); last = ans;
-      const wrong = shuffle(pool.filter((s) => s !== ans)).slice(0, easy ? 2 : 3);
-      return { type, ans, word: type === 'pic' ? rnd(H.wordFor(ans)) : null, opts: shuffle([ans, ...wrong]), missed: false };
-    };
-    const ask = () => V.say(q.type === 'pic' ? [`call:${kidNow().id}`, `word:${q.word.word}`, 'say:firstq'] : [`call:${kidNow().id}`, `syl:${q.ans}`, 'say:find']);
+    let hint = 0;
+    const calm = () => clearTimeout(hint);
+    // 오래 망설이면 정답이 살짝 흔들린다. 힌트를 보고 맞히면 단계는 그대로 둔다
+    const nudge = (ms = 9000) => { calm(); hint = setTimeout(() => {
+      if (!alive() || locked) return;
+      const c = $(`.card[data-s="${q.ans}"]`); q.helped = true;
+      c.classList.remove('hint'); void c.offsetWidth; c.classList.add('hint');
+      nudge(6000);
+    }, ms); };
+    const ask = async () => { calm(); if (await V.say(q.type === 'pic' ? [`call:${kidNow().id}`, `word:${q.word.word}`, 'say:firstq'] : [`call:${kidNow().id}`, `syl:${q.ans}`, 'say:find']) && alive() && !locked) nudge(); };
     const next = () => {
       setKid();
-      q = make1(); locked = false;
+      q = window.Level.question(kidNow().id, n % 2 ? 'pic' : 'hear', last); last = q.ans; locked = false;
       $('.cast').innerHTML = ''; b = A.buddy(kidNow()); $('.cast').append(b); talker = b;
       $('.ask').innerHTML = q.type === 'pic' ? `<span class="pic">${q.word.pic}</span><b><i>?</i>${esc(q.word.word.slice(1))}</b>` : `${icon.ear}<b>듣고 찾아봐!</b>`;
       $('.cards').innerHTML = q.opts.map((s) => `<button class="card" data-s="${s}">${H.glyph(s)}</button>`).join('');
@@ -251,15 +256,15 @@
     $('.cards').addEventListener('click', async (e) => {
       const c = e.target.closest('.card');
       if (!c || locked || c.classList.contains('no')) return;
-      const log = S.data.quiz[kidNow().id], rec = log[q.ans] ??= { ok: 0, miss: 0 };
+      calm();
       if (c.dataset.s !== q.ans) {
         c.classList.add('no'); V.fx.soft(); b.mood('think', 1500);
-        if (!q.missed) { q.missed = true; rec.miss++; S.save(); }
-        V.say(['say:retry', q.type === 'pic' ? `word:${q.word.word}` : `syl:${q.ans}`]);
+        q.missed = true;
+        V.say(['say:retry', q.type === 'pic' ? `word:${q.word.word}` : `syl:${q.ans}`]).then((said) => said && alive() && !locked && nudge(6000));
         return;
       }
       locked = true; c.classList.add('yes'); V.fx.yay(); b.mood('happy'); sparkle($('.show'));
-      if (!q.missed) { rec.ok++; rec.miss = Math.max(0, rec.miss - 1); S.save(); }
+      window.Level.answer(kidNow().id, q.ans, q.missed ? 'miss' : q.helped ? 'help' : 'ok');
       $$('.lamps i')[n].classList.add('on');
       if (q.word) $('.ask b i').textContent = q.ans;
       await Promise.all([V.say([`call:${kidNow().id}`, V.good(), `syl:${q.ans}`]), wait(1500)]);
@@ -268,6 +273,7 @@
       if (n < ROUND) next(); else party(() => go(town), () => go(quiz));
     });
     next();
+    return calm;
   };
 
   // ── 7. 축하 무대 ──
