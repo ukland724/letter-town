@@ -42,6 +42,10 @@
     save();
   };
 
+  // 이 기기를 쓰는 아이: a · b, 둘이 같이 쓰면 빈칸
+  const mine = () => kids.find((k) => k.id === data.mine) || null;
+  const setMine = (id) => { data.mine = id; data.askMine = false; save(); };
+
   // 다른 기기로 옮기기: 전부 파일 하나로
   const toB64 = (blob) => new Promise((ok, no) => {
     const r = new FileReader();
@@ -69,10 +73,16 @@
     const pack = JSON.parse(await file.text());
     if (pack.app !== 'letter-town') throw new Error('not-a-pack');
     const items = Object.entries(pack.media).map(([k, m]) => [k, { ...m, blob: fromB64(m.blob) }]);
+    // 이 기기에서 이미 공부했으면 사진 · 목소리만 받고, 배운 기록과 난이도는 이 기기 것을 지킨다
+    const kept = [data.done, data.quiz].some((g) => Object.values(g).some((r) => Object.keys(r).length));
+    const first = !data.names.a?.name;
     for (const [k, m] of items) await media.put(k, m);
-    Object.assign(data, pack.data);
+    const { mine: _m, askMine: _a, ...rest } = pack.data;
+    if (kept) data.names = { ...rest.names, ...data.names };
+    else Object.assign(data, { remote: {} }, rest);
+    if (first && data.mine === undefined) data.askMine = true;
     save();
-    return items.length;
+    return { count: items.length, kept };
   };
 
   const ready = run('readonly', (s) => s.getAllKeys()).then((all) => {
@@ -80,5 +90,5 @@
     navigator.storage?.persist?.().catch(() => {});
   });
 
-  window.Store = { media, data, save, kids, rename, exportAll, importAll, ready };
+  window.Store = { media, data, save, kids, rename, mine, setMine, exportAll, importAll, ready };
 })();

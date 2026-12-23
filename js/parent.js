@@ -46,14 +46,21 @@
       if (all.some(([, f, n]) => !HAN.test(f) || !HAN.test(n))) { $('.foot').textContent = '두 아이 이름을 모두 한글로 적어 주세요.'; return; }
       all.forEach((v) => S.rename(...v));
       document.activeElement?.blur();
-      window.Play.go(window.Play.who);
+      window.Play.go(S.data.mine === undefined ? whose : window.Play.who);
     });
     $('[data-load]').addEventListener('click', unpack);
   };
+  // ── 이 기기를 쓰는 아이 ──
+  const mineChips = () => [...S.kids.map((k) => [k.id, k.name]), ['', '둘이 같이']];
+  const whose = () => {
+    app.className = 'gate';
+    app.innerHTML = `${A.scene()}<div class="card-box"><h1>이 기기는 누가 써요?</h1><p class="foot">고른 아이만 나와요. 부모 방에서 바꿀 수 있어요.</p><div class="opts">${mineChips().map(([id, n]) => `<button class="big lite" data-mine="${id}">${esc(n)}</button>`).join('')}</div></div>`;
+    $$('[data-mine]').forEach((b) => b.addEventListener('click', () => { S.setMine(b.dataset.mine); window.Play.go(window.Play.who); }));
+  };
   const unpack = async () => {
-    const f = await pickFile('.json,application/json');
+    const f = await pickFile('');
     if (!f) return;
-    try { const n = await S.importAll(f); alert(`${n}개를 불러왔어요. 앱을 새로 열게요.`); location.reload(); } catch (e) { console.error(e); toast('글자 마을에서 만든 파일이 아니에요.'); }
+    try { const r = await S.importAll(f); alert(`사진과 녹음 ${r.count}개를 불러왔어요.${r.kept ? ' 공부 기록은 이 기기 것을 그대로 두었어요.' : ''} 앱을 새로 열게요.`); location.reload(); } catch (e) { console.error(e); toast('글자 마을에서 만든 파일이 아니에요.'); }
   };
 
   const TABS = [['pic', '사진 · 영상'], ['voice', '목소리'], ['kid', '아이 이름'], ['log', '배운 글자 · 난이도'], ['move', '옮기기']];
@@ -239,8 +246,10 @@
 
   // ── 이름 ──
   const kidView = (m) => {
-    m.innerHTML = S.kids.map((k) => `<section class="box"><h2>${esc(k.name)}</h2><label>이름 전체<input id="full-${k.id}" value="${esc(k.full)}" maxlength="6"></label><label>부르는 이름<input id="name-${k.id}" value="${esc(k.name)}" maxlength="5"></label></section>`).join('')
+    m.innerHTML = `<section class="box"><h2>이 기기를 쓰는 아이</h2><div class="chips">${mineChips().map(([id, n]) => `<button aria-pressed="${(S.mine()?.id || '') === id}" data-mine="${id}">${esc(n)}</button>`).join('')}</div><p class="foot">한 아이를 고르면 첫 화면에 그 아이만 나와요.</p></section>`
+      + S.kids.map((k) => `<section class="box"><h2>${esc(k.name)}</h2><label>이름 전체<input id="full-${k.id}" value="${esc(k.full)}" maxlength="6"></label><label>부르는 이름<input id="name-${k.id}" value="${esc(k.name)}" maxlength="5"></label></section>`).join('')
       + '<button class="big go" id="save-names">저장</button><p class="foot">「이름 전체」 는 글자 길의 「우리 이름」 에서 쓰기 연습으로 나와요.</p>';
+    $$('[data-mine]').forEach((b) => b.addEventListener('click', () => { S.setMine(b.dataset.mine); toast('저장했어요.'); show(); }));
     $('#save-names').addEventListener('click', () => {
       for (const k of S.kids) {
         const full = $(`#full-${k.id}`).value.trim(), name = $(`#name-${k.id}`).value.trim();
@@ -257,7 +266,7 @@
     return { count: `${a}개 세기`, find: `${a}개 찾기`, more: `${a}와 ${b} 중 많은 쪽`, next: `${+a + 2} 다음 수`, add: `${a} + ${b}`, sub: `${a} - ${b}`, abc: a, low: a, word: a, read: `${a} 읽기`, pair: `${a} 짝`, first: `${a} 첫 글자` }[a ? k : ''] || item;
   };
   const logView = (m) => {
-    m.innerHTML = S.kids.map((k) => {
+    m.innerHTML = (S.mine() ? [S.mine()] : S.kids).map((k) => {
       const L = window.Level, did = Object.entries(S.data.done[k.id]);
       const block = ([subj, info]) => {
         const st = L.state(k.id, subj), hard = Object.entries(L.logOf(k.id, subj)).filter(([, r]) => r.miss > 0).sort((a, b) => b[1].miss - a[1].miss).slice(0, 8);
@@ -275,7 +284,7 @@
   // ── 옮기기 ──
   const moveView = (m) => {
     m.innerHTML = `<section class="box"><h2>다른 기기로 보내기</h2><p>사진, 영상, 목소리, 배운 글자를 파일 하나로 만들어요. 태블릿에서 이 파일을 불러오면 그대로 이어서 써요.</p><button class="big go" id="pack">파일 만들기</button></section>
-      <section class="box"><h2>파일 불러오기</h2><p>다른 기기에서 만든 파일을 골라 주세요. 같은 자리에 있던 사진과 녹음은 파일 것으로 바뀌어요.</p><button class="big lite" id="unpack">파일 고르기</button></section>
+      <section class="box"><h2>파일 불러오기</h2><p>다른 기기에서 만든 파일을 골라 주세요. 같은 자리에 있던 사진과 녹음은 파일 것으로 바뀌고, 이 기기에서 공부한 기록은 그대로 있어요. 구글 드라이브에 둔 파일도 고를 수 있어요.</p><button class="big lite" id="unpack">파일 고르기</button></section>
       <p class="foot">파일에는 아이들 사진과 목소리가 들어 있어요. 가족끼리만 주고받으세요.</p>`;
     $('#pack').addEventListener('click', async () => {
       toast('파일을 만들고 있어요.');
@@ -288,5 +297,5 @@
   };
 
   const VIEW = { pic: picView, voice: voiceView, kid: kidView, log: logView, move: moveView };
-  window.Parent = { gate, room, setup };
+  window.Parent = { gate, room, setup, whose };
 })();

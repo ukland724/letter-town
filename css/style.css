@@ -78,6 +78,7 @@ img, video { display: block; }
 .pick { display: grid; justify-items: center; gap: 6px; }
 .pick .buddy { --w: min(40vw, 34vh, 260px); }
 .pick b, .both { font-size: 26px; background: var(--deep); color: #fff; border-radius: 99px; padding: 7px 28px; box-shadow: 0 var(--b) 0 rgb(52 55 79 / .3); }
+.who.solo .pair { margin-bottom: max(26px, 7vh); } .who.solo .pick .buddy { --w: min(62vw, 42vh, 400px); }
 .both { background: #fff; color: var(--ink); min-height: 60px; margin-bottom: max(22px, 4vh); }
 
 /* 마을 */

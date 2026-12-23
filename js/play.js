@@ -36,12 +36,13 @@
 
   // ── 1. 누구랑 놀까 ──
   const who = () => {
-    app.className = 'who';
+    const only = S.mine(), kids = only ? [only] : S.kids; // 주인을 정한 기기에서는 그 아이만 나온다
+    app.className = only ? 'who solo' : 'who';
     app.innerHTML = `${A.scene()}<button class="parent" data-parent>${icon.gear}<span>부모 방</span></button>
       <h1 class="logo" aria-label="글자 마을">${[...'글자마을'].map((c, i) => `<span style="--i:${i}">${H.glyph(c, { w: 15, mono: ['#E0574A', '#E8932B', '#2F8F4E', '#1C6FA0'][i] })}</span>`).join('')}</h1>
-      <div class="pair">${S.kids.map((k) => `<button class="pick" data-who="${k.id}" style="--kid:${k.color};--deep:${k.deep}"><span class="slot"></span><b>${esc(k.name)}</b></button>`).join('')}</div>
-      <button class="both" data-who="both">둘이 같이 놀래요</button>`;
-    S.kids.forEach((k) => { const b = A.buddy(k); $(`[data-who="${k.id}"] .slot`).append(b); });
+      <div class="pair">${kids.map((k) => `<button class="pick" data-who="${k.id}" style="--kid:${k.color};--deep:${k.deep}"><span class="slot"></span><b>${esc(k.name)}</b></button>`).join('')}</div>
+      ${only ? '' : '<button class="both" data-who="both">둘이 같이 놀래요</button>'}`;
+    kids.forEach((k) => { const b = A.buddy(k); $(`[data-who="${k.id}"] .slot`).append(b); });
     $$('[data-who]').forEach((b) => b.addEventListener('click', () => {
       V.audio(); V.fx.yay();
       me.who = b.dataset.who; me.turn = 0;

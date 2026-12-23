@@ -164,6 +164,22 @@
   const setLevel = (id, lv, subj = 'ko') => { Object.assign(state(id, subj), { lv, up: 0, down: 0, ease: false, auto: false }); S.save(); };
   const setAuto = (id, subj = 'ko') => { Object.assign(state(id, subj), { auto: true, up: 0, down: 0 }); S.save(); };
 
+  // 부모가 멀리서 정한 난이도. levels.json 에는 a · b 와 숫자만 있다(이름 없음). v 가 커졌을 때 한 번만 따른다
+  const remote = async () => {
+    try {
+      const r = await fetch('levels.json', { cache: 'no-cache' });
+      if (!r.ok) return;
+      const all = await r.json(), seen = S.data.remote ??= {};
+      for (const { id } of S.kids) for (const subj of Object.keys(SUBJ)) {
+        const o = all[id]?.[subj], k = key(id, subj);
+        if (!o || !(o.v > (seen[k] || 0)) || !SUBJ[subj].levels[o.lv - 1]) continue;
+        setLevel(id, o.lv, subj);
+        if (!o.fix) { state(id, subj).wall = 0; setAuto(id, subj); }
+        seen[k] = o.v; S.save();
+      }
+    } catch { /* 인터넷이 없으면 다음에 */ }
+  };
+
   // ── 쓰기: 0 길이 또렷 → 1 흐림 → 2 아주 흐림 → 3 혼자 쓰기부터 ──
   const steps = (id) => { S.data.write ??= {}; return S.data.write[id] ??= {}; };
   const writeStep = (id, ch) => steps(id)[ch] ?? Math.min(2, S.data.done[id]?.[ch] || 0);
@@ -173,5 +189,5 @@
     S.save();
   };
 
-  window.Level = { SUBJ, state, logOf, question, math, english, answer, setLevel, setAuto, writeStep, wrote };
+  window.Level = { SUBJ, state, logOf, question, math, english, answer, setLevel, setAuto, remote, writeStep, wrote };
 })();
