@@ -13,6 +13,7 @@
     retry: '괜찮아, 다시 해 보자!', done: '오늘도 정말 잘했어! 사랑해!',
     tapcount: '하나씩 눌러서 세어 봐!', count: '괜찮아, 같이 세어 보자!', inall: '모두 다 셌어!', howmany: '몇 개일까?', more: '어느 쪽이 더 많을까?', nextnum: '다음은 뭘까?',
     plus: '더하기', allhow: '모두 몇 개일까?', minus: '빼기', left: '몇 개가 남을까?',
+    sticker: '새 스티커를 받았어!',
     pair: '작은 글자 짝은 뭘까?', read: '이 낱말은 뭘까?',
   };
   const call = (kid) => (kid.name ? kid.name + (hasBatchim(kid.name) ? '아' : '야') : '친구야');
@@ -32,7 +33,7 @@
   const GROUPS = [
     { id: 'start', name: '먼저 녹음하면 좋아요', note: '이것만 녹음해도 우리 집 목소리 앱이 돼요.', ids: [...kids.map((k) => `call:${k.id}`), 'say:good1', 'say:good2', 'say:good3', 'say:retry', 'say:done', 'say:hello'] },
     { id: 'story', name: '가나다 이야기', note: '한 문장을 통째로 녹음해요. 이름은 빼고 말해 주세요.', ids: CONS.map((c) => `story:${c}ㅏ`) },
-    { id: 'guide', name: '놀이 말', note: '놀이하는 동안 나오는 말이에요.', ids: ['say:this', 'say:and', 'say:meet', 'say:write', 'say:solo', 'say:find', 'say:firstq'] },
+    { id: 'guide', name: '놀이 말', note: '놀이하는 동안 나오는 말이에요.', ids: ['say:this', 'say:and', 'say:meet', 'say:write', 'say:solo', 'say:find', 'say:firstq', 'say:sticker'] },
     { id: 'jamo', name: '자음과 모음 이름', note: '', ids: [...CONS, ...VOWS].map((j) => `jamo:${j}`) },
     { id: 'syl', name: '글자 소리', note: '가나다 줄부터 하고, 나머지는 천천히 해도 돼요.', ids: VOWS.flatMap((v) => CONS.map((c) => `syl:${join(c, v)}`)) },
     { id: 'word', name: '낱말', note: '', ids: [...new Set([...WORDS.map((w) => w.word), ...Y.ENG.map((w) => w.ko)])].map((w) => `word:${w}`) },

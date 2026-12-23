@@ -63,6 +63,8 @@
     $('[data-parent]').addEventListener('click', () => go(window.Parent.gate));
     const crew = (me.who === 'both' ? S.kids : [kidNow()]).map((k) => { const b = A.buddy(k); $('.crew').append(b); return b; });
     crew.forEach((b) => b.addEventListener('click', () => { b.mood('happy', 1400); V.fx.yay(); }));
+    $('.crew').insertAdjacentHTML('beforeend', `<button class="dressup">${window.Deco.pic('crown')}<b>꾸미기</b></button>`);
+    $('.dressup').addEventListener('click', () => { V.fx.pop(); go(window.Deco.room); });
     talker = crew[0];
     $$('[data-go]').forEach((b) => b.addEventListener('click', () => { V.fx.pop(); go(PLACES.find((p) => p[0] === b.dataset.go)[2]()); }));
     if (hello) wait(350).then(() => alive() && V.say([...(me.who === 'both' ? S.kids.map((k) => `call:${k.id}`) : [`call:${me.who}`]), 'say:hello']));
@@ -292,14 +294,16 @@
   // ── 7. 축하 무대 ──
   const party = (home, again) => {
     const mine = me.who === 'both' ? rnd(S.kids) : kidNow(), f = A.faces[mine.id].party;
+    const gifts = (me.who === 'both' ? S.kids : [mine]).map((k) => [k.id, window.Deco.give(k.id)]), gift = gifts.find(([id]) => id === mine.id)[1];
     over.innerHTML = `<div class="party"><div class="conf">${Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 37) % 100}%;--d:${(i % 9) * 0.28}s;--c:${['#F2695C', '#FFD65A', '#2F9BD6', '#8FD16A', '#8F6BC9'][i % 5]}"></i>`).join('')}</div>
       <h2>참 잘했어요!</h2>${f ? `<div class="frame">${f.video ? `<video src="${f.url}" playsinline autoplay></video>` : `<img src="${f.url}" alt="">`}</div>` : ''}
-      <div class="dance"></div><div class="row"><button class="big lite" data-x="home">${icon.home}나가기</button><button class="big go" data-x="again">${icon.again}또 할래요</button></div></div>`;
+      <div class="dance"></div>${gift ? `<button class="gift" data-x="dress">${window.Deco.pic(gift.id)}<b>새 스티커!</b></button>` : ''}<div class="row"><button class="big lite" data-x="home">${icon.home}나가기</button><button class="big go" data-x="again">${icon.again}또 할래요</button></div></div>`;
     S.kids.forEach((k) => { const d = A.buddy(k); d.mood('happy'); $('.dance', over).append(d); });
     V.fx.fanfare();
     const vid = $('video', over);
     if (vid) vid.play().catch(() => {});
-    else wait(900).then(() => over.firstChild && V.say([...(me.who === 'both' ? S.kids.map((k) => `call:${k.id}`) : [`call:${mine.id}`]), 'say:done']));
+    else wait(900).then(() => over.firstChild && V.say([...(me.who === 'both' ? S.kids.map((k) => `call:${k.id}`) : [`call:${mine.id}`]), 'say:done', gift && 'say:sticker']));
+    $('[data-x=dress]', over)?.addEventListener('click', () => { me.turn = S.kids.indexOf(mine); go(window.Deco.room); });
     $('[data-x=home]', over).addEventListener('click', () => { over.innerHTML = ''; home(); });
     $('[data-x=again]', over).addEventListener('click', () => { over.innerHTML = ''; V.stop(); again(); });
   };

@@ -56,6 +56,7 @@
         <path d="M128 33A73 73 0 1 1 60 161A80 80 0 0 0 128 33Z" fill="var(--deep)" opacity=".45"/>
       </svg>
       <div class="face">${faceHTML(kid, 'face') || drawnFace(kid)}${faceHTML(kid, 'happy')}</div>
+      ${window.Deco.layer(kid.id)}
     </div>`;
     el.mood = (m, ms) => {
       el.dataset.mood = m;
