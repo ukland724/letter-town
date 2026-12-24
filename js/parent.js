@@ -60,7 +60,7 @@
   const unpack = async () => {
     const f = await pickFile('');
     if (!f) return;
-    try { const r = await S.importAll(f); alert(`사진과 녹음 ${r.count}개를 불러왔어요.${r.kept ? ' 공부 기록은 이 기기 것을 그대로 두었어요.' : ''} 앱을 새로 열게요.`); location.reload(); } catch (e) { console.error(e); toast('글자 마을에서 만든 파일이 아니에요.'); }
+    try { const r = await S.importAll(f); alert(`사진과 녹음 ${r.count}개를 불러왔어요. 공부 기록은 이 기기 것 그대로예요. 앱을 새로 열게요.`); location.reload(); } catch (e) { console.error(e); toast('글자 마을에서 만든 파일이 아니에요.'); }
   };
 
   const TABS = [['pic', '사진 · 영상'], ['voice', '목소리'], ['kid', '아이 이름'], ['log', '배운 글자 · 난이도'], ['move', '옮기기']];
@@ -283,7 +283,7 @@
 
   // ── 옮기기 ──
   const moveView = (m) => {
-    m.innerHTML = `<section class="box"><h2>다른 기기로 보내기</h2><p>사진, 영상, 목소리, 배운 글자를 파일 하나로 만들어요. 태블릿에서 이 파일을 불러오면 그대로 이어서 써요.</p><button class="big go" id="pack">파일 만들기</button></section>
+    m.innerHTML = `<section class="box"><h2>다른 기기로 보내기</h2><p>사진, 영상, 목소리를 파일 하나로 만들어요. 배운 글자와 난이도, 스티커는 넣지 않아요.</p><button class="big go" id="pack">파일 만들기</button></section>
       <section class="box"><h2>파일 불러오기</h2><p>다른 기기에서 만든 파일을 골라 주세요. 같은 자리에 있던 사진과 녹음은 파일 것으로 바뀌고, 이 기기에서 공부한 기록은 그대로 있어요. 구글 드라이브에 둔 파일도 고를 수 있어요.</p><button class="big lite" id="unpack">파일 고르기</button></section>
       <p class="foot">파일에는 아이들 사진과 목소리가 들어 있어요. 가족끼리만 주고받으세요.</p>`;
     $('#pack').addEventListener('click', async () => {

@@ -46,7 +46,7 @@
   const mine = () => kids.find((k) => k.id === data.mine) || null;
   const setMine = (id) => { data.mine = id; data.askMine = false; save(); };
 
-  // 다른 기기로 옮기기: 전부 파일 하나로
+  // 다른 기기로 옮기기: 사진 · 영상 · 목소리와 이름만 파일 하나로 (진도는 기기마다 따로)
   const toB64 = (blob) => new Promise((ok, no) => {
     const r = new FileReader();
     r.onload = () => ok(r.result); r.onerror = () => no(r.error);
@@ -59,7 +59,7 @@
     return new Blob([buf], { type: head.slice(5).replace(/;base64$/, '') });
   };
   const exportAll = async () => {
-    const parts = [`{"app":"letter-town","v":1,"data":${JSON.stringify(data)},"media":{`];
+    const parts = [`{"app":"letter-town","v":1,"data":${JSON.stringify({ names: data.names })},"media":{`];
     let first = true;
     for (const k of keys) {
       const m = await media.get(k);
@@ -73,16 +73,13 @@
     const pack = JSON.parse(await file.text());
     if (pack.app !== 'letter-town') throw new Error('not-a-pack');
     const items = Object.entries(pack.media).map(([k, m]) => [k, { ...m, blob: fromB64(m.blob) }]);
-    // 이 기기에서 이미 공부했으면 사진 · 목소리만 받고, 배운 기록과 난이도는 이 기기 것을 지킨다
-    const kept = [data.done, data.quiz].some((g) => Object.values(g).some((r) => Object.keys(r).length));
+    // 사진 · 목소리와 비어 있는 이름만 받는다. 진도 · 난이도 · 스티커 · 설정은 파일에 있어도 이 기기 것을 쓴다
     const first = !data.names.a?.name;
     for (const [k, m] of items) await media.put(k, m);
-    const { mine: _m, askMine: _a, ...rest } = pack.data;
-    if (kept) data.names = { ...rest.names, ...data.names };
-    else Object.assign(data, { remote: {} }, rest);
+    data.names = { ...pack.data?.names, ...data.names };
     if (first && data.mine === undefined) data.askMine = true;
     save();
-    return { count: items.length, kept };
+    return { count: items.length };
   };
 
   const ready = run('readonly', (s) => s.getAllKeys()).then((all) => {
