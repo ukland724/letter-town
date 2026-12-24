@@ -280,15 +280,24 @@
     next();
     return calm;
   };
+  // 한 판 다섯 문제: 글자 셋, 기초 낱말 둘. 둘이 번갈아 해도 고루 나온다
+  const MIX = ['hear', 'word', 'word', 'pic', 'hear'];
+  const isWord = (q) => q.type[0] === 'w';
   const quiz = (alive) => runQuiz(alive, {
     subj: 'ko', title: '퀴즈 극장', back: town, again: quiz,
-    next: (id, last, n) => window.Level.question(id, n % 2 ? 'pic' : 'hear', last),
-    say: (q) => (q.type === 'pic' ? [`word:${q.word.word}`, 'say:firstq'] : [`syl:${q.ans}`, 'say:find']),
-    stage: (q) => (q.type === 'pic' ? `<span class="pic">${q.word.pic}</span><b><i>?</i>${esc(q.word.word.slice(1))}</b>` : `${icon.ear}<b>듣고 찾아봐!</b>`),
-    card: (q, o) => H.glyph(o),
-    wrong: (q) => [['say:retry', q.type === 'pic' ? `word:${q.word.word}` : `syl:${q.ans}`]],
-    win: (q) => [`syl:${q.ans}`],
-    won: (q) => { if (q.word) $('.ask b i').textContent = q.ans; },
+    next: (id, last, n) => (MIX[n] === 'word' ? window.Level.word(id, last) : window.Level.question(id, MIX[n], last)),
+    say: (q) => ({ pic: () => [`word:${q.word.word}`, 'say:firstq'], hear: () => [`syl:${q.ans}`, 'say:find'], wread: () => ['say:read'] }[q.type] || (() => [`word:${q.ans}`, 'say:find']))(),
+    stage: (q) => ({
+      pic: () => `<span class="pic">${q.word.pic}</span><b><i>?</i>${esc(q.word.word.slice(1))}</b>`,
+      wtxt: () => `<span class="pic">${q.word.pic}</span><b>낱말을 찾아봐!</b>`, wread: () => `<b class="wd-big">${esc(q.ans)}</b>`,
+    }[q.type] || (() => `${icon.ear}<b>듣고 찾아봐!</b>`))(),
+    card: (q, o) => (!isWord(q) ? H.glyph(o) : q.type === 'wtxt' ? `<b class="wd" style="--n:${o.length}">${esc(o)}</b>` : `<i class="pic">${H.BASIC.find((w) => w.word === o).pic}</i>`),
+    wrong: (q) => [['say:retry', q.word ? `word:${q.word.word}` : `syl:${q.ans}`]],
+    win: (q) => [isWord(q) ? `word:${q.ans}` : `syl:${q.ans}`],
+    won: (q) => {
+      if (isWord(q)) $('.ask').innerHTML = `<span class="pic">${q.word.pic}</span><b class="wd-big">${esc(q.ans)}</b>`;
+      else if (q.word) $('.ask b i').textContent = q.ans;
+    },
   });
 
   // ── 7. 축하 무대 ──

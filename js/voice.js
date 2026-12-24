@@ -1,6 +1,6 @@
 // 목소리: 말을 조각으로 나눠 이어 말한다. 녹음이 있는 조각은 가족 목소리로, 없는 조각은 기기 목소리로.
 (() => {
-  const { NAMES, CONS, VOWS, join, hasBatchim, WORDS } = window.Hangul;
+  const { NAMES, CONS, VOWS, join, hasBatchim, WORDS, BASIC } = window.Hangul;
   const { media, data, kids } = window.Store;
   const Y = window.Symbols;
 
@@ -36,7 +36,7 @@
     { id: 'guide', name: '놀이 말', note: '놀이하는 동안 나오는 말이에요.', ids: ['say:this', 'say:and', 'say:meet', 'say:write', 'say:solo', 'say:find', 'say:firstq', 'say:sticker'] },
     { id: 'jamo', name: '자음과 모음 이름', note: '', ids: [...CONS, ...VOWS].map((j) => `jamo:${j}`) },
     { id: 'syl', name: '글자 소리', note: '가나다 줄부터 하고, 나머지는 천천히 해도 돼요.', ids: VOWS.flatMap((v) => CONS.map((c) => `syl:${join(c, v)}`)) },
-    { id: 'word', name: '낱말', note: '', ids: [...new Set([...WORDS.map((w) => w.word), ...Y.ENG.map((w) => w.ko)])].map((w) => `word:${w}`) },
+    { id: 'word', name: '낱말', note: '', ids: [...new Set([...BASIC.map((w) => w.word), ...WORDS.map((w) => w.word), ...Y.ENG.map((w) => w.ko)])].map((w) => `word:${w}`) },
     { id: 'math', name: '숫자', note: '하나 둘 셋과 일 이 삼을 따로 녹음해요.', ids: ['tapcount', 'count', 'inall', 'howmany', 'more', 'nextnum', 'plus', 'allhow', 'minus', 'left'].map((x) => `say:${x}`).concat(Array.from({ length: 10 }, (_, i) => `cnt:${i + 1}`), Array.from({ length: 11 }, (_, i) => `num:${i}`)) },
     { id: 'en', name: '영어', note: '녹음하지 않으면 휴대폰의 영어 목소리가 말해요.', ids: ['say:pair', 'say:read', ...Y.UPPER.map((x) => `abc:${x}`), ...Y.ENG.map((w) => `en:${w.word}`)] },
   ];

@@ -5,12 +5,12 @@
   const BASE = ['ㅏ', 'ㅓ', 'ㅗ', 'ㅜ', 'ㅣ'];
   // opts 보기 수 · near 비슷한 것을 몇 개 섞을지
   const KO = [
-    { cons: 7, vows: ['ㅏ'], opts: 2, near: 0, text: '가~사, 보기 2개' },
-    { cons: 14, vows: ['ㅏ'], opts: 3, near: 0, text: '가~하, 보기 3개' },
-    { cons: 14, vows: ['ㅏ'], opts: 3, near: 1, text: '가~하, 비슷한 글자 섞기' },
-    { cons: 14, vows: BASE, opts: 3, near: 0, text: '가 거 고 구 기, 보기 3개' },
-    { cons: 14, vows: BASE, opts: 4, near: 2, text: '가 거 고 구 기, 비슷한 글자 섞기' },
-    { cons: 14, vows: H.VOWS, opts: 4, near: 2, text: '모든 모음, 비슷한 글자 섞기' },
+    { cons: 7, vows: ['ㅏ'], opts: 2, near: 0, words: ['wpic'], text: '가~사, 낱말 듣고 그림 찾기, 보기 2개' },
+    { cons: 14, vows: ['ㅏ'], opts: 3, near: 0, words: ['wpic'], text: '가~하, 낱말 듣고 그림 찾기, 보기 3개' },
+    { cons: 14, vows: ['ㅏ'], opts: 3, near: 1, words: ['wpic', 'wtxt'], text: '가~하, 비슷한 글자 섞기, 낱말 듣고 글자 찾기' },
+    { cons: 14, vows: BASE, opts: 3, near: 0, words: ['wtxt', 'wread'], text: '가 거 고 구 기, 받침 없는 낱말 읽기' },
+    { cons: 14, vows: BASE, opts: 4, near: 2, words: ['wtxt', 'wread'], text: '가 거 고 구 기, 비슷한 글자 섞기, 받침 낱말 읽기' },
+    { cons: 14, vows: H.VOWS, opts: 4, near: 2, words: ['wtxt', 'wread'], text: '모든 모음, 비슷한 글자 섞기, 받침 낱말 읽기' },
   ];
   const MATH = [
     { opts: 2, text: '3까지 세기' },
@@ -76,6 +76,14 @@
     const near = ease ? [] : shuffle([...alike(LIKE_C, c).map((x) => H.join(x, v)), ...alike(LIKE_V, v).filter((x) => lv.vows.includes(x)).map((x) => H.join(c, x))]).slice(0, lv.near);
     const far = shuffle(pool.filter((s) => !(ease && alike(LIKE_C, c).includes(H.split(s).c))));
     return { type, ans, item: ans, ease, word: type === 'pic' ? rnd(H.wordFor(ans)) || null : null, opts: deal(ans, near, far, ease ? 2 : lv.opts) };
+  };
+
+  // ── 기초 낱말 문제. 이름표: wpic:우유 듣고 그림 찾기 · wtxt:우유 듣고 낱말 찾기 · wread:우유 읽고 그림 찾기 ──
+  const word = (id, last, now = Date.now()) => {
+    const st = state(id), lv = KO[st.lv - 1], ease = st.ease, type = ease ? 'wpic' : rnd(lv.words);
+    const set = H.BASIC.filter((w) => type === 'wpic' || st.lv >= 5 || w.easy), was = last?.split(':')[1];
+    const item = choose(id, 'ko', set.filter((w) => w.word !== was).map((w) => `${type}:${w.word}`), now), ans = item.split(':')[1];
+    return { type, item, ans, ease, word: set.find((w) => w.word === ans), opts: deal(ans, [], shuffle(set.map((w) => w.word)), ease ? 2 : lv.opts) };
   };
 
   // ── 수학 문제. 이름표(item) 예: count:3 · find:4 · more:5:2 · next:4 · add:2:3 · sub:5:2 ──
@@ -189,5 +197,5 @@
     S.save();
   };
 
-  window.Level = { SUBJ, state, logOf, question, math, english, answer, setLevel, setAuto, remote, writeStep, wrote };
+  window.Level = { SUBJ, state, logOf, question, word, math, english, answer, setLevel, setAuto, remote, writeStep, wrote };
 })();

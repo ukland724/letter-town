@@ -197,6 +197,10 @@ img, video { display: block; }
 .crayons { display: grid; grid-template-columns: repeat(8, minmax(0, 62px)); justify-content: center; gap: 8px; padding-top: 10px; }
 .cray { height: 56px; border-radius: 12px 12px 6px 6px; background: linear-gradient(90deg, transparent 62%, rgb(0 0 0 / .16) 62%), var(--c); transition: transform .15s; } .cray[aria-pressed=true] { transform: translateY(-12px); box-shadow: 0 0 0 4px #fff; }
 
+/* 기초 낱말 */
+.card:has(> .pic, > .wd) { container-type: size; } .card > .pic { font-style: normal; } .wd { display: grid; place-items: center; height: 100%; white-space: nowrap; font-size: min(calc(84cqw / var(--n)), 56cqh); line-height: 1; color: #34374F; }
+.ask .wd-big { font-size: clamp(44px, 8vh, 92px); line-height: 1.15; }
+
 /* 스티커 */
 .deco { position: absolute; inset: 0; pointer-events: none; }
 .deco span { position: absolute; left: calc(var(--w) * var(--x)); top: calc(var(--w) * var(--y)); width: calc(var(--w) * var(--s)); aspect-ratio: 1; translate: -50% -50%; }

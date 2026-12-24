@@ -263,7 +263,7 @@
   // ── 배운 글자 ──
   const labelOf = (item) => { // add:2:3 → 2 + 3
     const [k, a, b] = item.split(':');
-    return { count: `${a}개 세기`, find: `${a}개 찾기`, more: `${a}와 ${b} 중 많은 쪽`, next: `${+a + 2} 다음 수`, add: `${a} + ${b}`, sub: `${a} - ${b}`, abc: a, low: a, word: a, read: `${a} 읽기`, pair: `${a} 짝`, first: `${a} 첫 글자` }[a ? k : ''] || item;
+    return { count: `${a}개 세기`, find: `${a}개 찾기`, more: `${a}와 ${b} 중 많은 쪽`, next: `${+a + 2} 다음 수`, add: `${a} + ${b}`, sub: `${a} - ${b}`, abc: a, low: a, word: a, wpic: a, wtxt: `${a} 읽기`, wread: `${a} 읽기`, read: `${a} 읽기`, pair: `${a} 짝`, first: `${a} 첫 글자` }[a ? k : ''] || item;
   };
   const logView = (m) => {
     m.innerHTML = (S.mine() ? [S.mine()] : S.kids).map((k) => {

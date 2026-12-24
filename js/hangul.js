@@ -131,5 +131,12 @@
   ].filter((w) => w[1]).map(([word, pic]) => ({ word, pic, first: word[0] }));
   const wordFor = (syl) => WORDS.filter((w) => w.first === syl);
 
-  window.Hangul = { CONS, VOWS, NAMES, join, split, hasBatchim, strokes, d, glyph, roomy, extra, WORDS, wordFor };
+  // 기초 낱말: 아이가 날마다 쓰는 말. easy 는 받침이 없어 먼저 읽는다
+  const BASIC = [
+    ['엄마', '👩'], ['아빠', '👨'], ['아기', '👶'], ['우유', '🥛'], ['나무', '🌳'], ['나비', '🦋'], ['모자', '👒'], ['바지', '👖'], ['오리', '🦆'], ['오이', '🥒'],
+    ['사자', '🦁'], ['포도', '🍇'], ['토끼', '🐰'], ['여우', '🦊'], ['기차', '🚂'], ['버스', '🚌'], ['고래', '🐳'], ['사과', '🍎'], ['의자', '🪑'], ['코', '👃'], ['귀', '👂'], ['비', '🌧️'],
+    ['물', '💧'], ['밥', '🍚'], ['빵', '🍞'], ['손', '✋'], ['발', '🦶'], ['눈', '👁️'], ['입', '👄'], ['집', '🏠'], ['꽃', '🌸'], ['별', '⭐'], ['달', '🌙'], ['책', '📖'], ['공', '⚽'], ['곰', '🐻'], ['문', '🚪'], ['양말', '🧦'], ['가방', '🎒'], ['우산', '☂️'],
+  ].map(([word, pic]) => ({ word, pic, easy: [...word].every((s) => !split(s).t) }));
+
+  window.Hangul = { CONS, VOWS, NAMES, join, split, hasBatchim, strokes, d, glyph, roomy, extra, WORDS, wordFor, BASIC };
 })();
