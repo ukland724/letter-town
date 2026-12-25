@@ -5,5 +5,5 @@
   window.Level.remote();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) window.Voice.stop(); else window.Level.remote(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) window.Voice.stop(); else if (document.querySelector('.bye')) location.reload(); else window.Level.remote(); });
 })();

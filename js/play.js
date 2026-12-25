@@ -38,7 +38,7 @@
   const who = () => {
     const only = S.mine(), kids = only ? [only] : S.kids; // 주인을 정한 기기에서는 그 아이만 나온다
     app.className = only ? 'who solo' : 'who';
-    app.innerHTML = `${A.scene()}<button class="parent" data-parent>${icon.gear}<span>부모 방</span></button>
+    app.innerHTML = `${A.scene()}<button class="parent" data-parent>${icon.gear}<span>부모 방</span></button><button class="parent quit" data-quit>${icon.off}<span>끄기</span></button>
       <h1 class="logo" aria-label="글자 마을">${[...'글자마을'].map((c, i) => `<span style="--i:${i}">${H.glyph(c, { w: 15, mono: ['#E0574A', '#E8932B', '#2F8F4E', '#1C6FA0'][i] })}</span>`).join('')}</h1>
       <div class="pair">${kids.map((k) => `<button class="pick" data-who="${k.id}" style="--kid:${k.color};--deep:${k.deep}"><span class="slot"></span><b>${esc(k.name)}</b></button>`).join('')}</div>
       ${only ? '' : '<button class="both" data-who="both">둘이 같이 놀래요</button>'}`;
@@ -49,6 +49,23 @@
       go(town, true);
     }));
     $('[data-parent]').addEventListener('click', () => go(window.Parent.gate));
+    $('[data-quit]').addEventListener('click', askQuit);
+  };
+
+  // ── 끄기 ── 새로 열면(reload) 서비스 워커가 인터넷에서 새 판을 받아 온다
+  const askQuit = () => {
+    V.stop();
+    over.innerHTML = `<div class="modal"><div class="sheet-box"><h2>글자 마을을 끌까요?</h2><button class="big go" data-off>${icon.off}끄기</button><button class="big lite" data-re>${icon.again}새로 열기</button><p class="foot">새로 열면 업데이트가 들어와요.</p><button class="link" data-no>더 놀래요</button></div></div>`;
+    $('[data-no]', over).addEventListener('click', () => { over.innerHTML = ''; });
+    $('[data-re]', over).addEventListener('click', () => location.reload());
+    $('[data-off]', over).addEventListener('click', () => { go(bye); window.close(); });
+  };
+  // 기기가 앱을 스스로 닫지 못하게 하면 이 화면이 남는다. 다시 돌아오면 main.js 가 새로 연다
+  const bye = () => {
+    app.className = 'gate bye';
+    app.innerHTML = `${A.scene()}<div class="card-box"><span class="slot"></span><h1>안녕, 또 만나요!</h1><p class="foot">이제 화면을 꺼도 돼요.</p><button class="big go" data-re>${icon.again}다시 열기</button></div>`;
+    $('.slot').append(A.buddy(S.mine() || S.kids[0]));
+    $('[data-re]').addEventListener('click', () => location.reload());
   };
 
   // ── 2. 마을 ──

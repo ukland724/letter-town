@@ -138,7 +138,7 @@
     again: I('<path d="M4 12A8 8 0 1 1 7 18.300M4 18V12.500H9.500"/>'), gear: I('<circle cx="12" cy="8" r="4"/><path d="M4 21Q4 14 12 14T20 21"/>'),
     mic: I('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11Q5 18 12 18T19 11M12 18V21"/>'),
     stop: I('<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'), trash: I('<path d="M4 7H20M9 7V4H15V7M6 7L7 20H17L18 7"/>'),
-    close: I('<path d="M6 6L18 18M18 6L6 18"/>'), undo: I('<path d="M9 6L4 11L9 16M4 11H14Q20 11 20 17V19"/>'),
+    off: I('<path d="M12 3V11M7 6.300A8 8 0 1 0 17 6.300"/>'), close: I('<path d="M6 6L18 18M18 6L6 18"/>'), undo: I('<path d="M9 6L4 11L9 16M4 11H14Q20 11 20 17V19"/>'),
   };
 
   window.Art = { esc, faces, loadFaces, stillOf, drawnFace, buddy, scene, houses, icon };

@@ -69,7 +69,7 @@ img, video { display: block; }
 
 /* 누구랑 놀까 */
 .who { align-items: center; justify-content: space-between; }
-.who .parent { align-self: flex-end; margin: 12px 14px 0; }
+.who .parent { align-self: flex-end; margin: 12px 14px 0; } #app.who > .quit { position: absolute; left: 0; top: 0; z-index: 2; } .bye .buddy { --w: min(40vw, 26vh, 190px); }
 .logo { display: flex; gap: 2vmin; }
 .logo span { width: clamp(64px, 19vmin, 150px); aspect-ratio: 1; padding: 2.6%; background: var(--paper); border-radius: 24%; box-shadow: 0 7px 0 rgb(52 55 79 / .22); animation: bob 2.4s ease-in-out calc(var(--i) * .18s) infinite; }
 .logo span:nth-child(odd) { rotate: -5deg; } .logo span:nth-child(even) { rotate: 5deg; }
