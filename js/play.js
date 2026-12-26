@@ -340,12 +340,32 @@
     app.className = 'sketch';
     app.innerHTML = `${bar('그림 집')}<main><section class="board"><div class="paper free"></div></section>
       <section class="crayons">${COLORS.map((c, i) => `<button class="cray" style="--c:${c}" data-c="${c}" aria-label="크레파스 ${i + 1}" aria-pressed="${i === 0}"></button>`).join('')}</section>
-      <section class="tools"><button class="big lite" data-a="undo">${icon.undo}되돌리기</button><button class="big lite" data-a="clear">${icon.eraser}새 종이</button></section></main>`;
-    setKid(); wireBack(town);
+      <section class="tools"><button class="big lite" data-a="undo">${icon.undo}되돌리기</button><button class="big lite" data-a="clear">${icon.eraser}새 종이</button><button class="big go" data-a="done">${icon.check}다 그렸어요</button></section></main>`;
+    setKid();
     const ink = new window.Trace.Ink($('.paper'), { color: COLORS[0], width: 4.5 });
+    // 그린 것이 있으면 저장할지 묻고 나서 next (새 종이 · 나가기)
+    const ask = (next) => {
+      if (!ink.list.length) { next(); return; }
+      const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = ink.cv.width; cv.height = ink.cv.height;
+      c.fillStyle = '#FFFDF6'; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(ink.cv, 0, 0);
+      over.innerHTML = `<div class="modal"><div class="sheet-box"><h2>그림을 저장할까요?</h2><img class="keep-pic" alt="" src="${cv.toDataURL()}"><div class="row"><button class="big go" data-yes>${icon.check}저장하기</button><button class="big lite" data-no>${icon.close}저장 안 하기</button></div><button class="link" data-more>더 그릴래요</button></div></div>`;
+      const shut = () => { over.innerHTML = ''; };
+      $('[data-more]', over).addEventListener('click', shut);
+      $('[data-no]', over).addEventListener('click', () => { shut(); V.fx.soft(); next(); });
+      $('[data-yes]', over).addEventListener('click', async () => {
+        $$('button', over).forEach((b) => { b.disabled = true; });
+        try {
+          const how = await window.Gallery.save(await new Promise((ok) => cv.toBlob(ok, 'image/png')), me.who);
+          window.toast(how === 'fail' ? '앱 안에 저장했어요. 폴더에는 못 넣었으니 부모 방 → 그림에서 봐 주세요.' : '그림을 저장했어요!');
+          V.fx.yay(); shut(); next();
+        } catch (e) { console.error(e); window.toast('저장하지 못했어요. 한 번 더 눌러 주세요.'); shut(); }
+      });
+    };
+    $('[data-back]').addEventListener('click', () => { V.fx.pop(); ask(() => go(town)); });
+    $('[data-a=done]').addEventListener('click', () => { V.fx.pop(); ask(() => ink.clear()); });
     $$('.cray').forEach((b) => b.addEventListener('click', () => { ink.color = b.dataset.c; V.fx.pop(); $$('.cray').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
     $('[data-a=undo]').addEventListener('click', () => ink.undo());
-    $('[data-a=clear]').addEventListener('click', () => { V.fx.soft(); ink.clear(); });
+    $('[data-a=clear]').addEventListener('click', () => { V.fx.soft(); ask(() => ink.clear()); });
     return () => ink.destroy();
   };
 

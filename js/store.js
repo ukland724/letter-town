@@ -62,6 +62,7 @@
     const parts = [`{"app":"letter-town","v":1,"data":${JSON.stringify({ names: data.names })},"media":{`];
     let first = true;
     for (const k of keys) {
+      if (!/^(pic|clip):/.test(k)) continue; // 저장한 그림과 폴더는 기기마다 따로
       const m = await media.get(k);
       parts.push(`${first ? '' : ','}${JSON.stringify(k)}:${JSON.stringify({ ...m, blob: await toB64(m.blob) })}`);
       first = false;

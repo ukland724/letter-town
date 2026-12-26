@@ -5,7 +5,7 @@
   const app = document.getElementById('app'), over = document.getElementById('over');
   const $ = (q, el = app) => el.querySelector(q);
   const $$ = (q, el = app) => [...el.querySelectorAll(q)];
-  const toast = (t) => { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3200); };
+  const toast = window.toast = (t) => { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3200); };
   const pickFile = (accept, capture) => new Promise((ok) => {
     const i = document.createElement('input');
     i.type = 'file'; i.accept = accept; if (capture) i.capture = capture;
@@ -63,7 +63,7 @@
     try { const r = await S.importAll(f); alert(`사진과 녹음 ${r.count}개를 불러왔어요. 공부 기록은 이 기기 것 그대로예요. 앱을 새로 열게요.`); location.reload(); } catch (e) { console.error(e); toast('글자 마을에서 만든 파일이 아니에요.'); }
   };
 
-  const TABS = [['pic', '사진 · 영상'], ['voice', '목소리'], ['kid', '아이 이름'], ['log', '배운 글자 · 난이도'], ['move', '옮기기']];
+  const TABS = [['pic', '사진 · 영상'], ['voice', '목소리'], ['kid', '아이 이름'], ['log', '배운 글자 · 난이도'], ['art', '그림'], ['move', '옮기기']];
   let tab = 'pic', speaker = 'mom';
   const room = () => {
     app.className = 'room';
@@ -296,6 +296,6 @@
     $('#unpack').addEventListener('click', unpack);
   };
 
-  const VIEW = { pic: picView, voice: voiceView, kid: kidView, log: logView, move: moveView };
+  const VIEW = { art: (m) => window.Gallery.view(m, () => tab === 'art' && m.isConnected && show(), toast), pic: picView, voice: voiceView, kid: kidView, log: logView, move: moveView };
   window.Parent = { gate, room, setup, whose };
 })();

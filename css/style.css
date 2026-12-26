@@ -201,6 +201,9 @@ img, video { display: block; }
 .card:has(> .pic, > .wd) { container-type: size; } .card > .pic { font-style: normal; } .wd { display: grid; place-items: center; height: 100%; white-space: nowrap; font-size: min(calc(84cqw / var(--n)), 56cqh); line-height: 1; color: #34374F; }
 .ask .wd-big { font-size: clamp(44px, 8vh, 92px); line-height: 1.15; }
 
+/* 그림 저장 */
+.keep-pic { max-width: 100%; max-height: 34vh; border-radius: 18px; border: 3px solid #DDE4E6; } .arts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; } .arts figure { margin: 0; display: grid; gap: 6px; align-content: start; } .arts img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #FFFDF6; border: 2px solid #DDE4E6; border-radius: 12px; } .arts .row { gap: 6px; }
+
 /* 스티커 */
 .deco { position: absolute; inset: 0; pointer-events: none; }
 .deco span { position: absolute; left: calc(var(--w) * var(--x)); top: calc(var(--w) * var(--y)); width: calc(var(--w) * var(--s)); aspect-ratio: 1; translate: -50% -50%; }
@@ -259,6 +262,6 @@ details { border-top: 1px solid #DDE4E6; padding-top: 4px; } summary { display: 
   .dress main { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr); } .mirror .buddy { --w: min(36vw, 52vh, 460px); }
   .party { gap: 1.6vh; padding: 12px; } .party .dance .buddy { --w: min(18vw, 21vh, 220px); }
 }
-@media (orientation: landscape) and (max-height: 480px) { .bar { padding-block: 6px; } .rb { width: 44px; height: 44px; } .big { min-height: 46px; font-size: 18px; } .make .line { margin: 0; } .town .places { grid-template-columns: repeat(6, 1fr); } .place { width: 100%; } .crew .buddy { --w: 17vh; } .town .place b { font-size: 16px; padding-inline: 10px; } }
+@media (orientation: landscape) and (max-height: 480px) { .sketch main { grid-template-columns: minmax(0, 1fr) 260px; gap: 8px 14px; } .sketch .crayons { grid-template-columns: repeat(4, 1fr); padding-top: 0; } .sketch .tools { padding-top: 0; } .bar { padding-block: 6px; } .rb { width: 44px; height: 44px; } .big { min-height: 46px; font-size: 18px; } .make .line { margin: 0; } .town .places { grid-template-columns: repeat(6, 1fr); } .place { width: 100%; } .crew .buddy { --w: 17vh; } .town .place b { font-size: 16px; padding-inline: 10px; } }
 @media (max-width: 380px) { .tools .big { font-size: 17px; padding-inline: 8px; gap: 4px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
