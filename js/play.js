@@ -148,20 +148,31 @@
     return [
       { id: 'c', name: '자음', rows: [H.CONS] }, { id: 'v', name: '모음', rows: [H.VOWS] },
       { id: 's', name: '가나다', rows: [H.CONS.map((c) => H.join(c, 'ㅏ')), H.CONS.map((c) => H.join(c, 'ㅗ')), H.CONS.map((c) => H.join(c, 'ㅜ')), H.CONS.map((c) => H.join(c, 'ㅣ'))] },
+      { id: 'w', name: '낱말', levels: window.Words.LEVELS },
       { id: 'n', name: '우리 이름', words: ours },
     ];
   };
+  // 써 본 낱말 기록: { 아이: { 낱말: 횟수 } }
+  const wroteWords = (id) => { S.data.words ??= {}; return S.data.words[id] ??= {}; };
+  const wordSheet = (levels, lv) => {
+    const did = wroteWords(kidNow().id);
+    return `<div class="lvs">${levels.map((l, i) => `<button data-lv="${i + 1}" aria-pressed="${i + 1 === lv}" aria-label="${i + 1}단계 ${l.name}">${i + 1}</button>`).join('')}<b>${levels[lv - 1].name}</b></div>
+      <div class="wcards">${levels[lv - 1].words.map((w, i) => `<button class="wcard ${did[w.word] ? 'did' : ''}" data-w="${i}" aria-label="${w.word}"><i>${w.pic}</i>${[...w.word].map((c) => H.glyph(c)).join('')}${did[w.word] ? '<em aria-label="써 봤어요">⭐</em>' : ''}</button>`).join('')}</div>`;
+  };
   const chartOf = (title, cls, back, setsOf) => {
-    let tab = null;
+    let tab = null; const picked = {}; // 낱말 단계: 고르지 않으면 그 아이의 한글 단계
     const chart = () => {
       app.className = `chart ${cls}`;
       const all = setsOf(), k = kidNow(), done = S.data.done[k.id], set = all.find((s) => s.id === tab) || all[0];
+      const lv = picked[k.id] || window.Level.state(k.id).lv;
       const tile = (ch, list, i) => `<button class="tile ${done[ch] ? 'did' : ''}" data-l="${esc(list.join(''))}" data-n="${i}">${H.glyph(ch)}${done[ch] ? '<em aria-label="써 봤어요"></em>' : ''}</button>`;
       app.innerHTML = `${bar(title)}${all.length > 1 ? `<div class="tabs" role="tablist">${all.map((s) => `<button role="tab" aria-selected="${s === set}" data-t="${s.id}">${s.name}</button>`).join('')}</div>` : ''}
-        <main class="sheet">${set.words ? `<div class="words">${set.words.map((w) => `<div class="word">${[...w].map((ch, i) => tile(ch, [...w], i)).join('')}</div>`).join('')}</div>`
+        <main class="sheet">${set.levels ? wordSheet(set.levels, lv) : set.words ? `<div class="words">${set.words.map((w) => `<div class="word">${[...w].map((ch, i) => tile(ch, [...w], i)).join('')}</div>`).join('')}</div>`
           : set.rows.map((r) => `<div class="grid">${r.map((ch, i) => tile(ch, r, i)).join('')}</div>`).join('')}</main>`;
       setKid(); wireBack(back());
       $$('[data-t]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.t; V.fx.pop(); go(chart); }));
+      $$('[data-lv]').forEach((b) => b.addEventListener('click', () => { picked[k.id] = +b.dataset.lv; V.fx.pop(); go(chart); }));
+      $$('.wcard').forEach((b) => b.addEventListener('click', () => { const words = set.levels[lv - 1].words, i = +b.dataset.w; V.fx.pop(); go(write, [...words[i].word], 0, chart, title, cls, { words, i, n: 0 }); }));
       $$('.tile').forEach((b) => b.addEventListener('click', () => { V.fx.pop(); go(write, [...b.dataset.l], +b.dataset.n, chart, title, cls); }));
     };
     return chart;
@@ -170,7 +181,7 @@
   const soundOf = (ch) => (H.NAMES[ch] ? `jamo:${ch}` : /[0-9]/.test(ch) ? `num:${ch}` : /[a-z]/i.test(ch) ? `abc:${ch.toUpperCase()}` : `syl:${ch}`);
 
   // ── 5. 쓰기판 ──
-  const write = (alive, list, at, back, title = '글자 길', cls = '') => {
+  const write = (alive, list, at, back, title = '글자 길', cls = '', run = null) => { // run: 낱말 쓰기 { words, i 지금 낱말, n 끝낸 낱말 수 }
     app.className = `write ${cls}`;
     app.innerHTML = `${bar(title)}<main>
       <section class="side"><div class="cast"></div><button class="hear" data-hear aria-label="소리 듣기"><span class="now"></span>${icon.ear}</button></section>
@@ -183,6 +194,17 @@
     const count = () => { const d = S.data.done[kidNow().id]; d[ch()] = (d[ch()] || 0) + 1; S.save(); };
     const paper = $('.paper'), tools = $('.tools');
     const ch = () => list[at];
+    let got = new Set(); // 이 낱말에서 써 낸 자리
+    const theWord = () => run && `word:${run.words[run.i].word}`;
+    const lone = () => run && list.length === 1; // 한 글자 낱말은 글자 소리와 낱말이 같다
+    const head = () => { if (run) $('.bar h1').innerHTML = `${run.words[run.i].pic} ${list.map((c, i) => `<span class="${i === at ? 'on' : ''}">${c}</span>`).join('')}`; };
+    // 한 글자를 써 냈을 때 들려줄 소리. 낱말을 다 썼으면 낱말을 읽어 준다
+    const wrote = () => {
+      count(); got.add(at);
+      if (!run || got.size < list.length) return soundOf(ch());
+      for (const k of me.who === 'both' ? S.kids : [kidNow()]) { const d = wroteWords(k.id), w = run.words[run.i].word; d[w] = (d[w] || 0) + 1; }
+      S.save(); got = new Set(); return theWord();
+    };
 
     const buttons = (won) => {
       tools.innerHTML = solo
@@ -195,17 +217,17 @@
     const start = (quiet) => {
       solo = false; ink?.destroy(); ink = null; paper.innerHTML = ''; paper.className = 'paper';
       const k = kidNow();
-      setKid(); b = cast(); buttons(false);
+      setKid(); b = cast(); buttons(false); head();
       $('.now').innerHTML = H.glyph(ch());
       if (!quiet) { fails = 0; if (step() >= 3) { road?.halt(); alone(); return; } }
       road = new window.Trace.Road(paper, {
         kid: k, still: A.stillOf(k.id), face: A.drawnFace(k),
         onStroke: (n) => { V.fx.step(n); },
-        onDone: () => { grade(road.slips <= 2 ? 'clean' : road.slips >= 6 ? 'hard' : 'same'); count(); praise(soundOf(ch())); buttons(true); },
+        onDone: () => { grade(road.slips <= 2 ? 'clean' : road.slips >= 6 ? 'hard' : 'same'); praise(wrote()); buttons(true); },
       });
       road.load(ch());
       road.fade(Math.min(2, step())); // 잘 쓰는 글자일수록 길이 흐려진다
-      if (!quiet) { V.say([`call:${k.id}`, soundOf(ch()), 'say:write']); if (!S.data.done[k.id][ch()]) road.demo(); }
+      if (!quiet) { V.say([`call:${k.id}`, at === 0 && theWord(), !lone() && soundOf(ch()), 'say:write']); if (!S.data.done[k.id][ch()]) road.demo(); }
     };
     const alone = () => {
       solo = true; road?.halt(); road = null; paper.innerHTML = '<i class="guide h"></i><i class="guide v"></i>'; paper.className = 'paper solo';
@@ -217,7 +239,7 @@
       const ok = ink.likeness(ch()) >= 0.72;
       paper.querySelector('.ghost')?.remove();
       const g = document.createElement('div'); g.className = 'ghost'; g.innerHTML = H.glyph(ch(), { w: 12 }); paper.prepend(g);
-      if (ok) { grade('solo'); count(); praise(soundOf(ch())); buttons(true); return; }
+      if (ok) { grade('solo'); praise(wrote()); buttons(true); return; }
       b.mood('think', 2000); fails++;
       const my = ink, said = V.say([`call:${kidNow().id}`, 'say:retry']);
       // 두 번 어려워하면 길을 다시 보여 준다
@@ -234,11 +256,14 @@
       if (a === 'check') check();
       if (a === 'next') {
         at++; if (me.who === 'both') me.turn++;
-        if (at >= list.length) { at = 0; party(() => go(back), () => start()); return; }
+        if (at >= list.length && run) { // 다음 낱말로. 낱말 세 개마다 축하한다
+          run.i = (run.i + 1) % run.words.length; run.n++; list = [...run.words[run.i].word]; at = 0; got = new Set();
+          if (run.n % 3 === 0) { party(() => go(back), () => start()); return; }
+        } else if (at >= list.length) { at = 0; party(() => go(back), () => start()); return; }
         start();
       }
     });
-    $('[data-hear]').addEventListener('click', () => V.say([soundOf(ch())]));
+    $('[data-hear]').addEventListener('click', () => V.say([theWord(), !lone() && soundOf(ch())]));
     start();
     return () => { road?.halt(); ink?.destroy(); };
   };
